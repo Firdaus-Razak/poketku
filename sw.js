@@ -1,4 +1,4 @@
-const CACHE = 'poketku-v5';
+const CACHE = 'poketku-v6';
 const OCR = 'poketku-ocr';
 const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'i18n.js', 'receipt.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];

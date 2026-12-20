@@ -526,7 +526,8 @@ function scanSheet() {
   if (!accounts().length) return accountForm();
   scanJob++;
   openSheet(t('Imbas resit'), `
-    <label class="btn">📷 ${t('Ambil / pilih gambar resit')}<input type="file" id="photo" accept="image/*" hidden></label>
+    <label class="btn">📷 ${t('Ambil gambar resit')}<input type="file" id="photo-cam" accept="image/*" capture="environment" hidden></label>
+    <label class="btn ghost">🖼️ ${t('Pilih dari galeri')}<input type="file" id="photo" accept="image/*" hidden></label>
     <p class="small mute" style="margin:10px 4px">${t('Letak resit rata, cukup cahaya, penuhkan skrin. Gambar dibaca dalam telefon dan tidak dihantar ke mana-mana.')}</p>
     <div id="scan-status" class="small" role="status"></div>
     <label class="f" style="margin-top:14px">${t('Atau tampal teks resit (salin dengan Live Text iPhone)')}<textarea id="paste" rows="4" placeholder="${t('Tampal di sini')}"></textarea></label>
@@ -732,7 +733,7 @@ sheet.addEventListener('submit', ev => {
   onSubmit?.(Object.fromEntries(new FormData(ev.target)));
 });
 sheet.addEventListener('change', ev => {
-  if (ev.target.id === 'photo' && ev.target.files[0]) scanPhoto(ev.target.files[0]);
+  if (ev.target.matches('#photo, #photo-cam') && ev.target.files[0]) scanPhoto(ev.target.files[0]);
 });
 sheet.addEventListener('input', () => {
   if (!$('#each')) return;
