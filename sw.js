@@ -1,6 +1,6 @@
-const CACHE = 'poketku-v3';
+const CACHE = 'poketku-v4';
 const OCR = 'poketku-ocr';
-const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'receipt.js', 'manifest.webmanifest',
+const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'i18n.js', 'receipt.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 /* Terima jawapan hanya jika benar-benar fail app. Halaman kata laluan, 404 atau

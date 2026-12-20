@@ -117,12 +117,12 @@ async function prepareImage(file) {
 }
 
 async function readReceipt(file, onProgress) {
-  onProgress('Sediakan gambar…', 0);
+  onProgress(t('Sediakan gambar…'), 0);
   const canvas = await prepareImage(file);
-  onProgress('Muat pembaca (kali pertama agak lama)…', 0);
+  onProgress(t('Muat pembaca (kali pertama agak lama)…'), 0);
   await loadOcr();
   const worker = await window.Tesseract.createWorker('eng', 1, {
-    logger: m => { if (m.status === 'recognizing text') onProgress('Membaca resit…', m.progress); },
+    logger: m => { if (m.status === 'recognizing text') onProgress(t('Membaca resit…'), m.progress); },
   });
   try {
     await worker.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' });
