@@ -1,4 +1,4 @@
-const CACHE = 'poketku-v4';
+const CACHE = 'poketku-v5';
 const OCR = 'poketku-ocr';
 const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'i18n.js', 'receipt.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
@@ -11,7 +11,6 @@ async function looksRight(isHtml, res) {
   if (!isHtml) return !type.includes('text/html');
   return type.includes('text/html') && (await res.clone().text()).includes('id="view"');
 }
-const wantsHtml = req => req.mode === 'navigate' || req.destination === 'document';
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
@@ -49,15 +48,13 @@ self.addEventListener('fetch', e => {
   }
   if (url.origin !== location.origin) return;
 
-  /* App: buka terus dari cache (laju, dan jalan tanpa internet), kemas kini di belakang tabir */
+  /* App: satu set fail bagi setiap versi, terus dari cache (laju dan jalan tanpa internet).
+     Kemas kini sampai bila sw.js berubah dan CACHE dinaikkan; fail tidak dikemas kini satu-satu
+     supaya versi lama dan baru tidak bercampur. */
   e.respondWith((async () => {
-    const hit = await caches.match(e.request, { ignoreSearch: true });
-    const html = wantsHtml(e.request);
-    const refresh = fetch(e.request).then(async res => {
-      if (await looksRight(html, res.clone())) (await caches.open(CACHE)).put(e.request, res.clone());
-      return res;
-    }).catch(() => null);
-    if (hit) { e.waitUntil(refresh); return hit; }
-    return (await refresh) || caches.match('index.html');
+    const hit = await caches.match(e.request, { ignoreSearch: true, cacheName: CACHE });
+    if (hit) return hit;
+    try { return await fetch(e.request); }
+    catch (err) { return (await caches.match('index.html', { cacheName: CACHE })) || Response.error(); }
   })());
 });
