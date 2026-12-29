@@ -1,9 +1,9 @@
-const CACHE = 'poketku-v17';
+const CACHE = 'poketku-v18';
 const OCR = 'poketku-ocr';
 const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'i18n.js', 'receipt.js', 'banks.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
-const LOGOS = ['aeonbank', 'aeonwallet', 'affin', 'agrobank', 'alliance', 'alrajhi', 'ambank', 'bankislam', 'bankrakyat', 'bigpay', 'boost', 'boostbank', 'bsn', 'cimb', 'grabpay', 'gxbank', 'hlb', 'hsbc', 'kaf', 'kfh', 'mae', 'maybank', 'mbsb', 'muamalat', 'ocbc', 'publicbank', 'rhb', 'ryt', 'setel', 'shopeepay', 'stanchart', 'tng', 'uob'];
+const LOGOS = ['aeonbank', 'aeonwallet', 'affin', 'agrobank', 'alliance', 'alrajhi', 'ambank', 'bankislam', 'bankrakyat', 'bigpay', 'boost', 'boostbank', 'bsn', 'cimb', 'grabpay', 'gxbank', 'hlb', 'hsbc', 'kaf', 'kfh', 'mae', 'maybank', 'mbsb', 'muamalat', 'ocbc', 'publicbank', 'rhb', 'ryt', 'setel', 'shopeepay', 'stanchart', 'tng', 'uob', 'aham', 'asnb', 'bursa', 'hata', 'kdi', 'kinetic', 'kwsp', 'luno', 'moomoo', 'mplus', 'mxglobal', 'mytheo', 'principal', 'publicgold', 'publicmutual', 'rakuten', 'sinegy', 'sspn', 'stashaway', 'th', 'versa', 'wahed', 'webull'];
 
 /* Terima jawapan hanya jika benar-benar fail app. Halaman kata laluan, 404 atau
    halaman ralat hos tidak boleh masuk cache dan menggantikan app yang betul. */
@@ -40,7 +40,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
 
   /* Pembaca resit: fail ada nombor versi, jadi cache dahulu */
-  if (url.hostname === 'cdn.jsdelivr.net') {
+  if (url.hostname === 'cdn.jsdelivr.net' && !url.pathname.includes('currency-api')) {
     e.respondWith(caches.open(OCR).then(async c => {
       const hit = await c.match(e.request);
       if (hit) return hit;

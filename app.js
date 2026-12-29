@@ -64,16 +64,18 @@ const blank = () => ({
     { id: 'a-tunai', space: 'peribadi', name: 'Tunai', open: 0 },
     { id: 'a-bisnes', space: 'bisnes', name: 'Akaun bisnes', open: 0 },
   ],
-  entries: [], bills: [], budgets: { peribadi: {}, bisnes: {} }, goals: [], debts: [],
+  entries: [], bills: [], budgets: { peribadi: {}, bisnes: {} }, goals: [], debts: [], investments: [],
 });
 
 function valid(d) {
   return d && d.v === 1 && ['accounts', 'entries', 'bills', 'goals', 'debts'].every(k => Array.isArray(d[k])) && d.budgets;
 }
+/* data atau sandaran lama belum ada senarai pelaburan */
+const upgrade = d => { if (!Array.isArray(d.investments)) d.investments = []; return d; };
 function load() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY));
-    if (valid(d)) return d;
+    if (valid(d)) return upgrade(d);
   } catch (e) { /* data rosak: mula semula */ }
   return blank();
 }
@@ -458,7 +460,250 @@ function themeFolders() {
   }).join('');
 }
 
+/* ---------- pelaburan ---------- */
+/* [id, nama, singkatan, warna, logo bank sedia ada]; untuk rekod sahaja, bukan cadangan */
+const INVEST = [
+  ['asnb', 'Amanah Saham (ASNB)', [
+    ['asb', 'ASB', 'ASB', '#0b5cab'], ['asb2', 'ASB 2', 'ASB2', '#0b5cab'], ['asb3', 'ASB 3 Didik', 'ASB3', '#0b5cab'],
+    ['asm', 'ASM', 'ASM', '#7a1f5c'], ['asm2', 'ASM 2 Wawasan', 'ASM2', '#7a1f5c'], ['asm3', 'ASM 3', 'ASM3', '#7a1f5c'], ['asn', 'ASN', 'ASN', '#a8562b']]],
+  ['simpan', 'Simpanan & persaraan', [
+    ['kwsp', 'KWSP (EPF)', 'KWSP', '#1a3f8f'], ['th', 'Tabung Haji', 'TH', '#0f7a4a'], ['sspn', 'Simpan SSPN', 'SSPN', '#c2410c'],
+    ['prs', 'PRS (Skim Persaraan Swasta)', 'PRS', '#5b4bb5'], ['fd', 'Deposit tetap (FD) konvensional', 'FD', '#475569'], ['fdi', 'Deposit tetap-i (Islamik)', 'FD-i', '#0f766e'], ['goplus', 'GO+ (Touch \'n Go)', 'GO+', '#0057b8', 'tng'],
+    ['versa', 'Versa', 'V', '#0f766e']]],
+  ['robo', 'Robo-advisor', [
+    ['stashaway', 'StashAway', 'SA', '#0e7490'], ['wahed', 'Wahed Invest', 'W', '#14532d'], ['kdi', 'KDI Invest', 'KDI', '#b91c1c'],
+    ['mytheo', 'MYTHEO', 'MY', '#4f46e5'], ['akru', 'Akru', 'AK', '#be185d']]],
+  ['saham', 'Saham', [
+    ['bursa', 'Saham Bursa Malaysia', 'BM', '#1e3a8a'], ['sahamluar', 'Saham luar negara', 'US', '#334155'], ['etf', 'ETF', 'ETF', '#0369a1'],
+    ['reit', 'REIT', 'REIT', '#7c2d12'], ['rakuten', 'Rakuten Trade', 'RT', '#bf0000'], ['moomoo', 'moomoo', 'mm', '#ea580c'],
+    ['webull', 'Webull', 'WB', '#2563eb'], ['mplus', 'M+ Global', 'M+', '#0d9488']]],
+  ['unit', 'Unit amanah & bon', [
+    ['publicmutual', 'Public Mutual', 'PM', '#c8102e'], ['principal', 'Principal', 'P', '#0073cf'], ['aham', 'AHAM Capital', 'AH', '#14335e'],
+    ['bimb', 'BIMB Investment', 'BI', '#cf2a52', 'bankislam'], ['unitlain', 'Unit amanah lain', 'UA', '#64748b'], ['sukuk', 'Sukuk', 'SK', '#166534'], ['bon', 'Bon konvensional', 'BON', '#475569']]],
+  ['emas', 'Emas', [
+    ['publicgold', 'Public Gold', 'PG', '#a16207'], ['miga', 'Maybank MIGA-i', 'Au', '#a16207', 'maybank'], ['cimbgold', 'CIMB e-Gold', 'Au', '#a16207', 'cimb'],
+    ['emasfizikal', 'Emas fizikal', 'Au', '#a16207']]],
+  ['kripto', 'Aset digital', [
+    ['luno', 'Luno', 'LU', '#1d4ed8'], ['hata', 'HATA', 'HA', '#111827'], ['mxglobal', 'MX Global', 'MX', '#6d28d9'], ['sinegy', 'SINEGY', 'SG', '#0f766e'], ['kinetic', 'Kinetic DAX', 'KD', '#be123c']]],
+  ['lain', 'Lain-lain', [
+    ['hartanah', 'Hartanah', '🏠', '#92400e'], ['p2p', 'P2P / ECF', 'P2P', '#9333ea'], ['pelaburanlain', 'Pelaburan lain', '+', '#475569']]],
+];
+const invAll = INVEST.flatMap(([group, title, list]) => list.map(x => ({ id: x[0], name: x[1], short: x[2], colour: x[3], logo: x[4], group, title })));
+/* Status Syariah lalai: 'ya' diperakui penyedia, 'tidak' produk konvensional,
+   'semak' bergantung pada dana/kaunter/akaun atau ada perbezaan pandangan. Pengguna boleh ubah setiap rekod. */
+const SYA = { ya: 'Patuh Syariah', tidak: 'Tidak patuh Syariah', semak: 'Perlu semak' };
+const SYA_DEFAULT = { ya: ['asb', 'asb2', 'asb3', 'th', 'sspn', 'fdi', 'goplus', 'wahed', 'bimb', 'sukuk', 'publicgold', 'miga'], tidak: ['fd', 'bon', 'cimbgold'] };
+const syaOf = id => Object.keys(SYA_DEFAULT).find(k => SYA_DEFAULT[k].includes(id)) || 'semak';
+const SYA_NOTE = {
+  asnb: 'ASNB: Majlis Fatwa Kebangsaan memutuskan ASB dan ASN harus; ada pandangan lain. Ikut dana dan pegangan awak.',
+  kwsp: 'KWSP: ikut pilihan akaun, Simpanan Shariah atau Konvensional.',
+  stashaway: 'StashAway: ada portfolio Syariah, yang lain konvensional.',
+  kripto: 'Aset digital: Majlis Penasihat Syariah SC membenarkan dagangan di bursa berdaftar; pandangan lain berbeza.',
+};
+const syaNote = x => SYA_NOTE[x.id] || SYA_NOTE[x.group] || (syaOf(x.id) === 'semak' ? 'Ikut dana, kaunter atau akaun yang dipilih. Semak dengan penyedia.' : '');
+const syaBadge = k => `<em class="sya ${k}">${t(SYA[k])}</em>`;
+const recSya = r => r.sya || syaOf(r.inv);
+const invOf = id => invAll.find(x => x.id === id) || invAll[invAll.length - 1];
+const INV_ICON = {
+  prs: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
+  fd: '<rect x="4" y="6" width="16" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M12 9v1M7 20v-2M17 20v-2"/>',
+  bursa: '<path d="M7 5v14M7 8h0M5.500 9h3v6h-3zM17 3v16M15.500 7h3v7h-3zM12 8v12M10.500 11h3v5h-3z"/>',
+  sahamluar: '<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c3 2.500 3 13.500 0 16M12 4c-3 2.500-3 13.500 0 16"/>',
+  etf: '<path d="M12 4l8 4-8 4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4"/>',
+  reit: '<path d="M5 20V5h9v15M14 10h5v10M8 9h3M8 13h3M8 17h3M3 20h18"/>',
+  unitlain: '<path d="M12 4a8 8 0 1 0 8 8h-8zM15 3.500A7 7 0 0 1 20.500 9H15z"/>',
+  fdi: '<rect x="4" y="6" width="16" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M12 9v1M7 20v-2M17 20v-2"/>',
+  bon: '<path d="M6 3h9l3 3v15H6zM9 9h6M9 13h6M9 17h3"/>',
+  sukuk: '<path d="M6 3h9l3 3v15H6zM9 9h6M9 13h6"/><circle cx="14" cy="17" r="2"/>',
+  emasfizikal: '<path d="M8 8h8l2 5H6zM3 15h7l1.500 5h-10zM14 15h7l1.500 5h-10z"/>',
+  hartanah: '<path d="M4 11l8-7 8 7M6 10v10h12V10M10 20v-6h4v6"/>',
+  p2p: '<circle cx="7" cy="8" r="3"/><circle cx="17" cy="16" r="3"/><path d="M13 6h6v4M11 18H5v-4"/>',
+  pelaburanlain: '<path d="M12 5v14M5 12h14"/>',
+};
+/* ikon app rasmi dari App Store, untuk mengenal platform; semua dana ASNB guna ikon myASNB */
+const INV_LOGOS = ['aham', 'asnb', 'bursa', 'hata', 'kdi', 'kinetic', 'kwsp', 'luno', 'moomoo', 'mplus', 'mxglobal', 'mytheo', 'principal', 'publicgold', 'publicmutual', 'rakuten', 'sinegy', 'sspn', 'stashaway', 'th', 'versa', 'wahed', 'webull'];
+const invImg = x => { const id = x.group === 'asnb' ? 'asnb' : x.id; return INV_LOGOS.includes(id) ? `<span class="logo"><img src="logos/${id}.jpg" alt=""></span>` : ''; };
+const invLogo = x => bankLogo(x.logo) || invImg(x) || `<span class="logo invlogo" style="background:${x.colour}">${INV_ICON[x.id] ? `<svg viewBox="0 0 24 24" aria-hidden="true">${INV_ICON[x.id]}</svg>` : x.short}</span>`;
+const signed = sen => (sen > 0 ? '+' : sen < 0 ? '−' : '') + money(Math.abs(sen));
+const pct = (gain, cost) => (cost && !db.hide ? ` (${gain > 0 ? '+' : ''}${(gain / cost * 100).toFixed(1)}%)` : '');
+const gainClass = g => (g > 0 ? 'good' : g < 0 ? 'bad' : 'mute');
+
+function invPicker(value) {
+  const now = invOf(value);
+  return `<button type="button" class="catfield" data-act="cat-open"><span class="ico">${invLogo(now)}</span><span class="mid"><small>${t('Jenis pelaburan')}</small><b>${t(now.name)}</b></span><span class="mute">›</span></button>
+    <div class="catpick"><div class="sheet-head"><b>${t('Jenis pelaburan')}</b><button type="button" class="xbtn" data-act="cat-close" aria-label="${t('Tutup')}">✕</button></div>
+    <div class="seg syaseg">${[['', 'Semua'], ['ya', 'Patuh'], ['tidak', 'Tidak patuh'], ['semak', 'Semak']].map(([k, label]) => `<button type="button" data-act="sya-filter" data-v="${k}" class="${k ? '' : 'on'}">${t(label)}</button>`).join('')}</div>
+    ${INVEST.map(([group, title]) => `<div class="invgroup"><h3 class="invhead">${t(title)}</h3><div class="list">${invAll.filter(x => x.group === group).map(x => `<label class="item catrow" data-sya="${syaOf(x.id)}"><input type="radio" name="cat" value="${x.id}" data-act="cat-pick" ${x.id === value ? 'checked' : ''}><span class="ico">${invLogo(x)}</span><span class="mid"><b>${t(x.name)}</b>${syaBadge(syaOf(x.id))}</span><span class="tick">✓</span></label>`).join('')}</div></div>`).join('')}
+    </div>`;
+}
+
+document.addEventListener('change', ev => {
+  if (ev.target.name !== 'cat') return;
+  const form = ev.target.form, sya = form?.querySelector('[name=sya]'); if (!sya) return;
+  sya.value = syaOf(ev.target.value);
+  form.querySelector('.syanote').textContent = t(syaNote(invOf(ev.target.value)));
+});
+
+function investForm(id) {
+  const v = db.investments.find(x => x.id === id);
+  openSheet(v ? t('Sunting pelaburan') : t('Pelaburan baru'), `
+    ${invPicker(v?.inv || 'asb')}
+    ${select(t('Status Syariah'), 'sya', Object.entries(SYA).map(([k, label]) => [k, t(label)]), v ? recSya(v) : syaOf('asb'))}
+    <p class="small mute syanote">${t(syaNote(invOf(v?.inv || 'asb')))}</p>
+    ${field(t('Nama (pilihan)'), 'name', v?.name, `maxlength="40" placeholder="${t('cth. Simpanan anak')}"`)}
+    ${moneyField(t('Modal dilabur (RM)'), 'cost', v?.cost)}
+    ${moneyField(t('Nilai sekarang (RM)'), 'value', v?.value)}
+    ${v ? moneyField(t('Tambah modal baru (RM)'), 'add', 0) : ''}
+    <p class="small mute" style="margin:0 4px 4px">${t('Kosongkan nilai sekarang jika sama dengan modal.')}</p>
+  `, f => {
+    const add = toSen(f.add || 0), cost = toSen(f.cost);
+    const value = (f.value.trim() ? toSen(f.value) : cost) + add;
+    if (cost + add <= 0 && value <= 0) return toast(t('Masukkan jumlah'));
+    upsert('investments', { id: v?.id || uid(), space: v?.space || db.space, inv: f.cat, sya: f.sya, name: f.name.trim(), cost: Math.max(0, cost + add), value: Math.max(0, value), date: ymd() });
+  }, v && (() => remove('investments', v.id, t('Padam rekod pelaburan ini?'))));
+}
+
+/* ---------- harga emas ----------
+   Harga spot dunia: semasa dari gold-api.com (USD), sejarah harian dan kadar tukaran dari currency-api (jsDelivr).
+   Hanya dibaca bila halaman emas dibuka; tiada data pengguna dihantar. Disimpan berasingan daripada data app. */
+const GOLD_KEY = 'poketku-emas', OZ = 31.1034768;
+const RANGES = { '1B': [30, 1], '3B': [90, 3], '1T': [360, 12] };
+const gold = { range: '1B', busy: false, failed: false, tried: {}, data: { days: {}, live: null } };
+try { const d = JSON.parse(localStorage.getItem(GOLD_KEY)); if (d?.days) gold.data = d; } catch (e) { /* cache rosak: ambil semula */ }
+
+const dayAgo = n => ymd(new Date(Date.now() - n * 864e5));
+const goldDates = range => { const [span, step] = RANGES[range], list = []; for (let n = span; n > 0; n -= step) list.push(dayAgo(n)); return list; };
+async function getJSON(url) {
+  const res = await fetch(url, { cache: 'no-cache', signal: AbortSignal.timeout?.(15000) });
+  if (!res.ok) throw new Error(res.status);
+  return res.json();
+}
+async function goldDay(date) {
+  if (gold.data.days[date]) return true;
+  try {
+    const d = await getJSON(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${date}/v1/currencies/xau.min.json`);
+    if (!(d.xau?.myr > 0 && d.xau?.usd > 0)) return false;
+    gold.data.days[date] = [d.xau.myr, d.xau.usd];
+    return true;
+  } catch (e) { return false; }
+}
+const lastDay = () => Object.keys(gold.data.days).sort().pop();
+
+async function goldSync(force) {
+  const range = gold.range;
+  if (gold.busy || (!force && Date.now() - (gold.tried[range] || 0) < 55000)) return;
+  gold.busy = true; gold.tried[range] = Date.now();
+  if (tab === 'emas') render();
+  let live = false;
+  try {
+    /* kadar tukaran: hari terbaru yang sudah diterbitkan */
+    for (let n = 0; n < 4; n++) if (await goldDay(dayAgo(n))) break;
+    const want = goldDates(range).filter(d => !gold.data.days[d]);
+    for (let i = 0; i < want.length; i += 6) await Promise.all(want.slice(i, i + 6).map(goldDay));
+    const p = await getJSON('https://api.gold-api.com/price/XAU');
+    if (p.price > 0) { gold.data.live = { usd: p.price, at: Date.now() }; live = true; }
+  } catch (e) { /* tiada internet: guna simpanan */ }
+  gold.failed = !live;
+  const keep = dayAgo(400);
+  Object.keys(gold.data.days).forEach(d => { if (d < keep) delete gold.data.days[d]; });
+  try { localStorage.setItem(GOLD_KEY, JSON.stringify(gold.data)); } catch (e) { /* storan penuh: guna dalam memori */ }
+  gold.busy = false;
+  if (tab === 'emas') render();
+  if (gold.range !== range) goldSync();
+}
+setInterval(() => { if (tab === 'emas' && !document.hidden) goldSync(); }, 60000);
+
+/* RM segram */
+function goldNow() {
+  const day = lastDay(); if (!day) return null;
+  const [myr, usd] = gold.data.days[day], live = gold.data.live;
+  return live ? { g: live.usd * (myr / usd) / OZ, at: live.at } : { g: myr / OZ, day };
+}
+function goldSeries() {
+  const pts = goldDates(gold.range).filter(d => gold.data.days[d]).map(d => ({ d, v: gold.data.days[d][0] / OZ }));
+  const now = goldNow();
+  if (now) pts.push({ d: ymd(new Date(now.at || Date.now())), v: now.g });
+  return pts;
+}
+const rm = v => 'RM ' + v.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const goldDate = d => new Date(d + 'T00:00').toLocaleDateString(LANG === 'en' ? 'en-MY' : 'ms-MY', { day: 'numeric', month: 'short', year: 'numeric' });
+
+const GW = 340, GH = 180, GT = 10, GB = 22, GR = 40;
+function goldGeo(pts) {
+  const vals = pts.map(p => p.v), lo = Math.min(...vals), hi = Math.max(...vals), pad = (hi - lo || hi * .02) * .12;
+  const min = lo - pad, max = hi + pad;
+  return { min, max, x: i => (i / (pts.length - 1)) * (GW - GR - 6) + 3, y: v => GT + (1 - (v - min) / (max - min)) * (GH - GT - GB) };
+}
+function goldChart(pts) {
+  const g = goldGeo(pts), line = pts.map((p, i) => `${i ? 'L' : 'M'}${g.x(i).toFixed(1)} ${g.y(p.v).toFixed(1)}`).join('');
+  const end = pts.length - 1, mid = end >> 1;
+  return `<svg class="goldsvg" viewBox="0 0 ${GW} ${GH}" role="img" aria-label="${t('Carta harga emas segram')}">
+    ${[.12, .5, .88].map(f => { const v = g.max - (g.max - g.min) * f, y = g.y(v).toFixed(1); return `<line class="grid" x1="0" x2="${GW - GR}" y1="${y}" y2="${y}"/><text x="${GW}" y="${+y + 4}" text-anchor="end">${Math.round(v)}</text>`; }).join('')}
+    <path class="area" d="${line}L${g.x(end).toFixed(1)} ${GH - GB}L${g.x(0).toFixed(1)} ${GH - GB}Z"/><path class="line" d="${line}"/>
+    ${[[0, 'start'], [mid, 'middle'], [end, 'end']].map(([i, a]) => `<text x="${g.x(i).toFixed(1)}" y="${GH - 5}" text-anchor="${a}">${new Date(pts[i].d + 'T00:00').toLocaleDateString(LANG === 'en' ? 'en-MY' : 'ms-MY', gold.range === '1T' ? { month: 'short', year: '2-digit' } : { day: 'numeric', month: 'short' })}</text>`).join('')}
+    <line class="cross" y1="${GT}" y2="${GH - GB}" x1="0" x2="0" hidden/><circle class="dot" cx="${g.x(end).toFixed(1)}" cy="${g.y(pts[end].v).toFixed(1)}" r="4.500"/>
+  </svg>`;
+}
+/* sentuh atau gerakkan jari pada carta untuk baca harga pada tarikh itu */
+function goldPoint(ev) {
+  const svg = ev.target.closest?.('.goldsvg'); if (!svg) return;
+  const pts = goldSeries(), g = goldGeo(pts), box = svg.getBoundingClientRect();
+  const x = (ev.clientX - box.left) / box.width * GW;
+  const i = Math.max(0, Math.min(pts.length - 1, Math.round((x - 3) / (GW - GR - 6) * (pts.length - 1))));
+  const cross = svg.querySelector('.cross'), dot = svg.querySelector('.dot');
+  cross.removeAttribute('hidden'); cross.setAttribute('x1', g.x(i)); cross.setAttribute('x2', g.x(i));
+  dot.setAttribute('cx', g.x(i)); dot.setAttribute('cy', g.y(pts[i].v));
+  document.getElementById('goldread').innerHTML = `<b>${rm(pts[i].v)}</b> · ${goldDate(pts[i].d)}`;
+}
+document.addEventListener('pointerdown', goldPoint);
+document.addEventListener('pointermove', goldPoint);
+
 const views = {
+  emas() {
+    setTimeout(goldSync);
+    const now = goldNow(), pts = goldSeries();
+    const diff = pts.length > 1 ? pts[pts.length - 1].v - pts[0].v : 0;
+    const status = !now ? '' : now.at
+      ? `${gold.failed ? t('Tiada sambungan. Harga terakhir') : t('Dikemas kini')} ${new Date(now.at).toLocaleString(LANG === 'en' ? 'en-MY' : 'ms-MY', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}`
+      : t('Harga penutup {d}', { d: goldDate(now.day) });
+    return `<header><button class="link" data-tab="pelaburan" style="padding-left:0">‹ ${t('Pelaburan')}</button><button class="link" data-act="gold-refresh">${gold.busy ? t('Mengemas kini…') : t('Kemas kini')}</button></header>
+      <h1 style="margin-bottom:14px">${t('Harga emas')}</h1>
+      ${now ? `<div class="box"><div class="small mute">${t('Emas 999.9 · segram')}</div><div class="big num">${rm(now.g)}</div>
+        <div class="small mute num">${t('{v} seauns', { v: rm(now.g * OZ) })}</div><div class="small mute">${status}</div></div>` : ''}
+      <div class="seg goldseg">${Object.keys(RANGES).map(k => `<button data-act="gold-range" data-v="${k}" class="${gold.range === k ? 'on' : ''}">${t(k === '1B' ? '1 bulan' : k === '3B' ? '3 bulan' : '1 tahun')}</button>`).join('')}</div>
+      ${pts.length > 1 ? `<div class="box goldbox"><div class="small num"><b class="${gainClass(diff)}">${diff > 0 ? '▲ +' : diff < 0 ? '▼ −' : ''}${rm(Math.abs(diff))} (${(diff / pts[0].v * 100).toFixed(1)}%)</b> <span class="mute">· ${t('sejak {d}', { d: goldDate(pts[0].d) })}</span></div>
+        <div class="small mute num" id="goldread">${t('Sentuh carta untuk baca harga')}</div>${goldChart(pts)}</div>
+        <details class="box goldtable"><summary>${t('Jadual harga')}</summary>${pts.slice().reverse().map(p => `<div><span>${goldDate(p.d)}</span><b class="num">${rm(p.v)}</b></div>`).join('')}</details>`
+      : empty(gold.busy ? t('Sedang ambil harga…') : t('Harga tidak dapat diambil. Semak internet dan cuba lagi.'))}
+      <p class="small mute" style="margin:12px 4px 0">${t('Harga spot pasaran dunia, ditukar ke ringgit. Harga jual di kedai dan bank lebih tinggi, harga belian balik lebih rendah.')}</p>
+      <p class="small mute" style="margin:6px 4px 0">${t('Sumber: gold-api.com dan currency-api. Harga rasmi Kijang Emas: laman BNM.')}</p>`;
+  },
+
+  pelaburan() {
+    const list = inSpace('investments').slice().sort((a, b) => b.value - a.value);
+    const value = sum(list, x => x.value), cost = sum(list, x => x.cost), gain = value - cost;
+    const groups = INVEST.map(([group, title]) => [title, sum(list.filter(x => invOf(x.inv).group === group), x => x.value)])
+      .filter(g => g[1] > 0).sort((a, b) => b[1] - a[1]);
+    const now = goldNow();
+    return `${back(t('Pelaburan'))}
+      <button class="item goldlink" data-tab="emas"><span class="logo invlogo" style="background:#a16207">Au</span><span class="mid"><b>${t('Harga emas')}</b><span>${now ? t('{v} segram', { v: rm(now.g) }) : t('Carta harga semasa')}</span></span><span class="mute">›</span></button>
+      <div class="box"><div class="small mute">${t('Nilai sekarang')} <button class="link" data-act="hide" style="padding:0 0 0 8px">${db.hide ? t('Tunjuk') : t('Sorok')}</button></div>
+        <div class="big num" data-sen="${value}">${money(value)}</div>
+        <div class="small num mute">${t('Modal {v}', { v: money(cost) })} · <b class="${gainClass(gain)}">${signed(gain)}${pct(gain, cost)}</b></div></div>
+      ${groups.length > 1 ? `<div class="box">${groups.map(([title, v]) => `<div class="share"><div class="top"><b class="small">${t(title)}</b><span class="small mute num">${db.hide ? '' : Math.round(v / value * 100) + '% · '}${money(v)}</span></div><div class="bar"><i style="width:${v / value * 100}%"></i></div></div>`).join('')}</div>` : ''}
+      ${list.length ? Object.keys(SYA).map(k => {
+        const part = list.filter(x => recSya(x) === k); if (!part.length) return '';
+        const total = sum(part, x => x.value);
+        return `<div class="day syahead ${k}"><span>${t(SYA[k])}</span><span class="num">${db.hide || !value ? '' : Math.round(total / value * 100) + '% · '}${money(total)}</span></div><div class="list">${part.map(x => {
+          const kind = invOf(x.inv), g = x.value - x.cost;
+          return `<button class="item" data-act="edit-invest" data-id="${x.id}">${invLogo(kind)}<span class="mid"><b>${esc(x.name || t(kind.name))}</b><span>${x.name ? t(kind.name) : t(kind.title)}</span></span>
+            <span class="amt num">${money(x.value)}<small class="${gainClass(g)}">${g ? signed(g) + pct(g, x.cost) : ''}</small></span></button>`;
+        }).join('')}</div>`;
+      }).join('') : empty(t('Rekod ASB, Tabung Haji, KWSP, saham, emas atau apa-apa pelaburan awak.'))}
+      <button class="btn" data-act="edit-invest">${t('+ Tambah pelaburan')}</button>
+      <p class="small mute" style="margin:12px 4px 0">${t('Untuk rekod sahaja, bukan cadangan pelaburan. Semak lesen di laman SC atau BNM sebelum melabur.')}</p>
+      <p class="small mute" style="margin:6px 4px 0">${t('Label Syariah ialah panduan umum setakat Disember 2026, bukan fatwa. Semak dengan penyedia.')}</p>`;
+  },
   utama() {
     const accs = accounts();
     ui.card = Math.max(0, Math.min(ui.card || 0, db.compact && accs.length ? accs.length - 1 : accs.length));
@@ -479,6 +724,7 @@ const views = {
         <button data-tab="bajet"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.500 9H15z"/></svg>${t('Bajet')}</button>
         <button data-act="split"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.500"/><path d="M2.500 20a5.500 5.500 0 0 1 11 0M14 20a4.500 4.500 0 0 1 7.500-3"/></svg>${t('Split bil')}</button>
         <button data-tab="laporan"><svg viewBox="0 0 24 24"><path d="M5 20v-8M12 20V4M19 20v-11"/></svg>${t('Laporan')}</button>
+        <button data-tab="pelaburan"><svg viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-8M15 7h6v6"/></svg>${t('Pelaburan')}</button>
       </div>
       <div id="recent">${recentHTML()}</div>`;
   },
@@ -529,16 +775,17 @@ const views = {
   },
 
   lagi() {
-    const net = sum(db.accounts, balance) + sum(db.goals, g => g.saved)
+    const net = sum(db.accounts, balance) + sum(db.goals, g => g.saved) + sum(db.investments, x => x.value)
       + sum(db.debts, d => (d.kind === 'orang' ? 1 : -1) * Math.max(0, d.total - d.paid));
     const row = (ico, title, sub, attr) => `<button class="item" ${attr}><span class="ico">${ico}</span><span class="mid"><b>${title}</b><span>${sub}</span></span><span class="mute">›</span></button>`;
     return `${header(t('Lagi'), langSwitch())}
       <div class="box"><div class="small mute">${t('Nilai bersih (semua ruang)')}</div><div class="big num">${money(net)}</div>
-        <div class="small mute">${t('Akaun + simpanan matlamat − hutang. Jangan kira duit sama dua kali.')}</div></div>
+        <div class="small mute">${t('Akaun + simpanan matlamat + pelaburan − hutang. Jangan kira duit sama dua kali.')}</div></div>
       <div class="list">
         ${row('🧾', t('Bil & langganan'), t('Senarai bayar bulan ini'), 'data-tab="bil"')}
         ${row('🎯', t('Bajet bulanan'), t('Had belanja ikut kategori'), 'data-tab="bajet"')}
         ${row('📊', t('Laporan'), t('Duit pergi ke mana, eksport CSV'), 'data-tab="laporan"')}
+        ${row('📈', t('Pelaburan'), t('ASB, Tabung Haji, saham, emas dan lain-lain'), 'data-tab="pelaburan"')}
         ${row('💳', t('Hutang & pinjaman'), t('Loan, PayLater, siapa hutang siapa'), 'data-tab="hutang"')}
         ${row('🍽️', t('Split bil'), t('Bahagi bil ramai-ramai'), 'data-act="split"')}
       </div>
@@ -963,7 +1210,7 @@ function restore() {
       const data = JSON.parse(await input.files[0].text());
       if (!valid(data)) throw new Error('format');
       if (!confirm(t('Ganti semua data semasa dengan sandaran ini?'))) return;
-      db = data; save(); render(); toast(t('Sandaran dipulihkan'));
+      db = upgrade(data); save(); render(); toast(t('Sandaran dipulihkan'));
     } catch (e) { toast(t('Fail tidak sah')); }
   };
   input.click();
@@ -1001,6 +1248,15 @@ const actions = {
   'edit-bill': billForm,
   'edit-budget': budgetForm,
   'edit-debt': debtForm,
+  'edit-invest': investForm,
+  'gold-range': (_, v) => { gold.range = v; render(); goldSync(); },
+  'gold-refresh': () => goldSync(true),
+  'sya-filter': (_, v = '') => {
+    const box = sheet.querySelector('.catpick');
+    box.querySelectorAll('.syaseg button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+    box.querySelectorAll('.catrow').forEach(r => { r.hidden = !!v && r.dataset.sya !== v; });
+    box.querySelectorAll('.invgroup').forEach(g => { g.hidden = !g.querySelector('.catrow:not([hidden])'); });
+  },
   pay: id => {
     togglePaid(id);
     const tick = view.querySelector(`.tick.on[data-id="${id}"]`);
@@ -1096,7 +1352,7 @@ const actions = {
       try { d = JSON.parse(f.json); } catch (e) { /* bukan JSON */ }
       if (!valid(d)) return toast(t('Teks sandaran tidak sah'));
       if (!confirm(t('Ganti semua data semasa dengan sandaran ini?'))) return;
-      db = d; done(t('Sandaran dipulihkan'));
+      db = upgrade(d); done(t('Sandaran dipulihkan'));
     }, null, t('Pulihkan')),
   install: () => openSheet(t('Pasang di telefon'), `
     ${installEvent ? `<button type="button" class="btn" data-act="do-install">${t('Pasang sekarang')}</button>` : ''}

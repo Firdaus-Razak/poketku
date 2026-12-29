@@ -44,7 +44,7 @@ h2 { font-size: 17px; margin: 22px 0 10px; display: flex; justify-content: space
 .total { margin: 0 2px 10px; font-size: 14px; }
 .total b { font-size: 16px; }
 
-.shortcuts { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 16px; }
+.shortcuts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 16px; }
 .shortcuts button { background: var(--card); border-radius: 16px; padding: 12px 4px; font-size: 12px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 
 .list { background: var(--card); border-radius: 20px; overflow: hidden; }
@@ -281,3 +281,41 @@ html[data-motif='yelena'] body::after { background: url("data:image/svg+xml,%3Cs
 html[data-motif='bucky'] body::after { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='140' viewBox='0 0 170 140' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='translate%2844 46%29 scale%281%29'%3E%3Cpath d='M26.0 15.0L0.0 30.0L-26.0 15.0L-26.0 -15.0L-0.0 -30.0L26.0 -15.0Z' stroke='%23c9ced8' stroke-width='2' /%3E%3Cpath d='M19.9 11.5L0.0 23.0L-19.9 11.5L-19.9 -11.5L-0.0 -23.0L19.9 -11.5Z' stroke='%238f9bb0' stroke-width='1.2' fill='%238f9bb0' fill-opacity='0.2'/%3E%3Cpath d='M-13 2L0-11 13 2M-13 13L0 0 13 13' stroke='%23e0606a' stroke-width='3.6' /%3E%3C/g%3E%3Cpath d='M126.0 44.0L146.0 44.0M138.0 44.0L142.6 40.1M138.0 44.0L142.6 47.9M126.0 44.0L136.0 61.3M132.0 54.4L137.6 56.4M132.0 54.4L130.9 60.3M126.0 44.0L116.0 61.3M120.0 54.4L121.1 60.3M120.0 54.4L114.4 56.4M126.0 44.0L106.0 44.0M114.0 44.0L109.4 47.9M114.0 44.0L109.4 40.1M126.0 44.0L116.0 26.7M120.0 33.6L114.4 31.6M120.0 33.6L121.1 27.7M126.0 44.0L136.0 26.7M132.0 33.6L130.9 27.7M132.0 33.6L137.6 31.6' stroke='%239fb2d0' stroke-width='1.4' /%3E%3Cpath d='M48.0 110.0L62.0 110.0M56.4 110.0L59.6 107.3M56.4 110.0L59.6 112.7M48.0 110.0L55.0 122.1M52.2 117.3L56.1 118.7M52.2 117.3L51.5 121.4M48.0 110.0L41.0 122.1M43.8 117.3L44.5 121.4M43.8 117.3L39.9 118.7M48.0 110.0L34.0 110.0M39.6 110.0L36.4 112.7M39.6 110.0L36.4 107.3M48.0 110.0L41.0 97.9M43.8 102.7L39.9 101.3M43.8 102.7L44.5 98.6M48.0 110.0L55.0 97.9M52.2 102.7L51.5 98.6M52.2 102.7L56.1 101.3' stroke='%239fb2d0' stroke-width='1.4' /%3E%3Cg transform='translate%28126 106%29 scale%280.7%29'%3E%3Cpath d='M26.0 15.0L0.0 30.0L-26.0 15.0L-26.0 -15.0L-0.0 -30.0L26.0 -15.0Z' stroke='%23c9ced8' stroke-width='2' /%3E%3Cpath d='M19.9 11.5L0.0 23.0L-19.9 11.5L-19.9 -11.5L-0.0 -23.0L19.9 -11.5Z' stroke='%238f9bb0' stroke-width='1.2' fill='%238f9bb0' fill-opacity='0.2'/%3E%3Cpath d='M-13 2L0-11 13 2M-13 13L0 0 13 13' stroke='%23e0606a' stroke-width='3.6' /%3E%3C/g%3E%3Cpath d='M84.0 84.0L91.0 84.0M88.2 84.0L89.8 82.6M88.2 84.0L89.8 85.4M84.0 84.0L87.5 90.1M86.1 87.6L88.1 88.4M86.1 87.6L85.7 89.7M84.0 84.0L80.5 90.1M81.9 87.6L82.3 89.7M81.9 87.6L79.9 88.4M84.0 84.0L77.0 84.0M79.8 84.0L78.2 85.4M79.8 84.0L78.2 82.6M84.0 84.0L80.5 77.9M81.9 80.4L79.9 79.6M81.9 80.4L82.3 78.3M84.0 84.0L87.5 77.9M86.1 80.4L85.7 78.3M86.1 80.4L88.1 79.6' stroke='%23e0606a' stroke-width='1.4' /%3E%3C/svg%3E") 0 0 / 170px 140px; opacity: .42; }
 html[data-motif='torch'] body::after { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='130' viewBox='0 0 160 130' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath transform='translate%2838 52%29 scale%281.2%29' d='M0-30C6-18 18-12 18 6S8 30 0 30-18 22-18 8C-18-2-12-6-9-14C-6-8-4-6 0-6C4-14-2-20 0-30z' stroke='%23ff7a1a' stroke-width='1.33333' fill='%23ff7a1a' fill-opacity='0.25'/%3E%3Cpath transform='translate%2838 62%29 scale%280.65%29' d='M0-30C6-18 18-12 18 6S8 30 0 30-18 22-18 8C-18-2-12-6-9-14C-6-8-4-6 0-6C4-14-2-20 0-30z' stroke='%23ffc21a' stroke-width='2.46154' fill='%23ffc21a' fill-opacity='0.5'/%3E%3Cpath transform='translate%28112 84%29 scale%280.85%29' d='M0-30C6-18 18-12 18 6S8 30 0 30-18 22-18 8C-18-2-12-6-9-14C-6-8-4-6 0-6C4-14-2-20 0-30z' stroke='%23ff7a1a' stroke-width='1.88235' fill='%23ff7a1a' fill-opacity='0.25'/%3E%3Cpath transform='translate%28112 91%29 scale%280.45%29' d='M0-30C6-18 18-12 18 6S8 30 0 30-18 22-18 8C-18-2-12-6-9-14C-6-8-4-6 0-6C4-14-2-20 0-30z' stroke='%23ffc21a' stroke-width='3.55556' fill='%23ffc21a' fill-opacity='0.5'/%3E%3Cpath transform='translate%28134 30%29 scale%280.4%29' d='M0-30C6-18 18-12 18 6S8 30 0 30-18 22-18 8C-18-2-12-6-9-14C-6-8-4-6 0-6C4-14-2-20 0-30z' stroke='%23ffc21a' stroke-width='4' fill='%23ffc21a' fill-opacity='0.4'/%3E%3Ccircle cx='78' cy='30' r='1.8' stroke='%23ffc21a' stroke-width='1' fill='%23ffc21a'/%3E%3Ccircle cx='86' cy='62' r='1.8' stroke='%23ffc21a' stroke-width='1' fill='%23ffc21a'/%3E%3Ccircle cx='66' cy='104' r='1.8' stroke='%23ffc21a' stroke-width='1' fill='%23ffc21a'/%3E%3Ccircle cx='146' cy='70' r='1.8' stroke='%23ffc21a' stroke-width='1' fill='%23ffc21a'/%3E%3C/svg%3E") 0 0 / 160px 130px; opacity: .46; }
 html[data-motif='thing'] body::after { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='140' viewBox='0 0 170 140' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M70.0 44.0L55.6 61.1L36.1 69.9L24.3 52.5L15.5 31.2L36.9 21.6L57.7 24.3Z' stroke='%23d98a3d' stroke-width='2' /%3E%3Cpath d='M70.0 44.0L42.0 44.0L36.1 69.9M42.0 44.0L36.9 21.6' stroke='%23d98a3d' stroke-width='1.2' /%3E%3Cpath d='M144.0 94.0L132.7 107.4L117.3 114.4L108.1 100.7L101.2 84.0L118.0 76.4L134.3 78.5Z' stroke='%23c2702c' stroke-width='2' /%3E%3Cpath d='M144.0 94.0L122.0 94.0L117.3 114.4M122.0 94.0L118.0 76.4' stroke='%23c2702c' stroke-width='1.2' /%3E%3Cpath d='M139.0 28.0L133.3 34.7L125.7 38.2L121.1 31.3L117.6 23.0L126.0 19.2L134.2 20.3Z' stroke='%235d84d0' stroke-width='2' /%3E%3Cpath d='M139.0 28.0L128.0 28.0L125.7 38.2M128.0 28.0L126.0 19.2' stroke='%235d84d0' stroke-width='1.2' /%3E%3Cpath d='M55.0 112.0L50.4 117.5L44.1 120.3L40.3 114.7L37.5 107.9L44.4 104.8L51.1 105.7Z' stroke='%23d98a3d' stroke-width='2' /%3E%3Cpath d='M55.0 112.0L46.0 112.0L44.1 120.3M46.0 112.0L44.4 104.8' stroke='%23d98a3d' stroke-width='1.2' /%3E%3C/svg%3E") 0 0 / 170px 140px; opacity: .46; }
+
+/* ---------- pelaburan ---------- */
+.invlogo { width: 40px; height: 40px; flex: none; border-radius: 13px; color: #fff; font-size: 11px; font-weight: 800; font-style: normal; display: grid; place-items: center; }
+.ico > .logo { width: 40px; height: 40px; border-radius: 13px; margin: 0; }
+.invhead { font-size: 13px; color: var(--mute); margin: 14px 4px 6px; }
+.share + .share { margin-top: 12px; }
+.share .top { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.item .amt small { display: block; font-size: 11px; font-weight: 600; }
+.invlogo svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- harga emas ---------- */
+.goldbox, .goldlink { --gold: #a16207; }
+@media (prefers-color-scheme: dark) { .goldbox { --gold: #c98500; } }
+.goldlink { background: var(--card); border-radius: 20px; border: 0; margin-bottom: 10px; }
+.goldseg { margin-bottom: 10px; }
+.goldsvg { display: block; width: 100%; height: auto; margin-top: 8px; touch-action: pan-y; overflow: visible; user-select: none; -webkit-user-select: none; }
+.goldsvg text { fill: var(--mute); stroke: none; font-size: 11px; font-weight: 400; }
+.goldsvg .grid { stroke: var(--line); stroke-width: 1; }
+.goldsvg .line { fill: none; stroke: var(--gold); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.goldsvg .area { fill: var(--gold); stroke: none; opacity: .1; }
+.goldsvg .cross { stroke: var(--mute); stroke-width: 1; }
+.goldsvg .dot { fill: var(--gold); stroke: var(--card); stroke-width: 2; }
+.goldtable summary { font-weight: 600; cursor: pointer; }
+.goldtable div { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.goldtable summary + div { margin-top: 10px; }
+
+/* ---------- status Syariah ---------- */
+.sya { display: inline-block; font-style: normal; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--chip); color: var(--mute); margin-top: 3px; }
+.item .mid .sya { display: inline-block; }
+.sya.ya { color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); }
+.sya.tidak { color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, transparent); }
+.syahead.ya span:first-child { color: var(--good); }
+.syahead.tidak span:first-child { color: var(--bad); }
+.syaseg { margin: 0 0 4px; }
+.syaseg button { padding: 6px 4px; }
+.syanote { margin: 0 4px 10px; }
+.catrow[hidden], .invgroup[hidden] { display: none; }
+.goldsvg .cross[hidden] { display: none; }
