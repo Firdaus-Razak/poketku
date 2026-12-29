@@ -1,7 +1,9 @@
-const CACHE = 'poketku-v6';
+const CACHE = 'poketku-v14';
 const OCR = 'poketku-ocr';
-const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'i18n.js', 'receipt.js', 'manifest.webmanifest',
+const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'i18n.js', 'receipt.js', 'banks.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+
+const LOGOS = ['aeonbank', 'aeonwallet', 'affin', 'agrobank', 'alliance', 'alrajhi', 'ambank', 'bankislam', 'bankrakyat', 'bigpay', 'boost', 'boostbank', 'bsn', 'cimb', 'grabpay', 'gxbank', 'hlb', 'hsbc', 'kaf', 'kfh', 'mae', 'maybank', 'mbsb', 'muamalat', 'ocbc', 'publicbank', 'rhb', 'ryt', 'setel', 'shopeepay', 'stanchart', 'tng', 'uob'];
 
 /* Terima jawapan hanya jika benar-benar fail app. Halaman kata laluan, 404 atau
    halaman ralat hos tidak boleh masuk cache dan menggantikan app yang betul. */
@@ -21,6 +23,8 @@ self.addEventListener('install', e => {
       if (!(await looksRight(file === './' || file.endsWith('.html'), res))) throw new Error('Fail tidak sah: ' + file);
       await cache.put(req, res);
     }
+    /* Logo bank: simpan untuk guna tanpa internet. Gagal satu logo tidak menggagalkan pemasangan. */
+    await Promise.all(LOGOS.map(id => cache.add(new Request(`logos/${id}.jpg`, { cache: 'reload' })).catch(() => {})));
     await self.skipWaiting();
   })());
 });

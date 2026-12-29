@@ -4,24 +4,55 @@ const KEY = 'poketku-v1';
 const $ = s => document.querySelector(s);
 const view = $('#view'), sheet = $('#sheet');
 
-/* [id, ikon, nama BM, nama EN] */
+/* ikon garis, dilukis pada grid 24x24 */
+const ci = d => `<svg class="ci" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const ICON = {
+  makan: ci('<path d="M6 3v5a3 3 0 0 0 6 0V3M9 3v18M18 21V3c-2.5 1.5-3.500 5-3.500 9H18"/>'),
+  kereta: ci('<path d="M4 17v-5l2.200-5h11.600l2.200 5v5zM4 12h16M7 17v2.500M17 17v2.500M7.500 14.500h.010M16.500 14.500h.010"/>'),
+  beli: ci('<path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/>'),
+  bil: ci('<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>'),
+  sihat: ci('<rect x="3" y="7" width="18" height="13" rx="2.500"/><path d="M9 7V4.500h6V7M12 10.500v6M9 13.500h6"/>'),
+  hiburan: ci('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4M7 12h10"/>'),
+  belajar: ci('<path d="M12 6.500C10 5 7 4.700 3 5.500v13c4-.800 7-.500 9 1 2-1.500 5-1.800 9-1v-13c-4-.800-7-.500-9 1zm0 0v13"/>'),
+  beri: ci('<path d="M5 11v9h14v-9M3 7.500h18V11H3zM12 7.500V20M12 7.500C10 7.500 7.500 6.800 7.500 5S10 3 12 7.500C14 3 16.500 3.200 16.500 5S14 7.500 12 7.500z"/>'),
+  runcit: ci('<path d="M3 4h2.500L8 15h10l2.500-8H6.200"/><circle cx="9.500" cy="19" r="1.500"/><circle cx="17" cy="19" r="1.500"/>'),
+  rumah: ci('<path d="m3 11 9-8 9 8M5 9.500V20h14V9.500M10 20v-6h4v6"/>'),
+  langgan: ci('<path d="m17 3 3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4"/>'),
+  travel: ci('<path d="M21 12c0-.900-.900-1.500-2-1.500h-4.500L10 3H8l2 7.500H6L4 8H2.500L4 12l-1.500 4H4l2-2.500h4L8 21h2l4.500-7.500H19c1.100 0 2-.600 2-1.500z"/>'),
+  hutang: ci('<rect x="3" y="5" width="18" height="14" rx="2.500"/><path d="M3 9.500h18M7 15h3"/>'),
+  lain: ci('<path d="M4 4h8l9 9-8 8-9-9zM8.500 8.500h.010"/>'),
+  keluarga: ci('<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9.500" r="2.200"/><path d="M3 20c0-4 2.500-6 6-6s6 2 6 6M16 14.500c3 0 5 1.800 5 5"/>'),
+  modal: ci('<path d="m12 3 9 4.500v9L12 21l-9-4.500v-9zM3 7.500 12 12l9-4.500M12 12v9"/>'),
+  gaji: ci('<rect x="3" y="7" width="18" height="13" rx="2.500"/><path d="M9 7V4.500h6V7M3 13h18"/>'),
+  jualan: ci('<path d="M5 11v9h14v-9M3 10l2-6h14l2 6zM10 20v-5h4v5"/>'),
+  freelance: ci('<path d="M5 6h14v10H5zM2 19.500h20"/>'),
+  komisen: ci('<path d="M6 18 18 6"/><circle cx="7.500" cy="7.500" r="2.500"/><circle cx="16.500" cy="16.500" r="2.500"/>'),
+  sewaan: ci('<circle cx="8" cy="15.500" r="4.500"/><path d="m11.300 12.200 9-9M16 7.500l3 3"/>'),
+  dividen: ci('<path d="m3 17 6-6 4 4 8-8M15 7h6v6"/>'),
+  pindah: ci('<path d="M4 8h15l-4-4M20 16H5l4 4"/>'),
+};
+
+/* [id, nama BM, nama EN] */
 const CATS = {
   expense: [
-    ['makan', '🍛', 'Makan', 'Food & drinks'], ['runcit', '🛒', 'Runcit', 'Groceries'], ['kereta', '⛽', 'Minyak & tol', 'Fuel & toll'], ['bil', '🧾', 'Bil', 'Bills'],
-    ['rumah', '🏠', 'Sewa/rumah', 'Rent/home'], ['beli', '🛍️', 'Shopping', 'Shopping'], ['sihat', '💊', 'Kesihatan', 'Health'], ['keluarga', '👨‍👩‍👧', 'Keluarga', 'Family'],
-    ['hiburan', '🎬', 'Hiburan', 'Entertainment'], ['hutang', '💳', 'Ansuran', 'Instalments'], ['modal', '📦', 'Modal/stok', 'Stock/capital'], ['lain', '✨', 'Lain-lain', 'Other'],
+    ['makan', 'Makan & minum', 'Food & Dining'], ['kereta', 'Pengangkutan', 'Transport'], ['beli', 'Shopping', 'Shopping'],
+    ['bil', 'Bil & utiliti', 'Bills & Utilities'], ['sihat', 'Kesihatan', 'Health'], ['hiburan', 'Hiburan', 'Entertainment'],
+    ['belajar', 'Pendidikan', 'Education'], ['beri', 'Hadiah', 'Gift'], ['runcit', 'Runcit', 'Groceries'], ['rumah', 'Sewa rumah', 'Rent'],
+    ['langgan', 'Langganan', 'Subscription'], ['travel', 'Percutian', 'Travel'], ['hutang', 'Pinjaman & BNPL', 'Loans & BNPL'],
+    ['modal', 'Modal/stok', 'Stock/capital'], ['keluarga', 'Keluarga', 'Family'], ['lain', 'Lain-lain', 'Other'],
   ],
   income: [
-    ['gaji', '💼', 'Gaji', 'Salary'], ['jualan', '🏷️', 'Jualan', 'Sales'], ['freelance', '💻', 'Freelance', 'Freelance'], ['komisen', '🤝', 'Komisen', 'Commission'],
-    ['sewaan', '🔑', 'Sewaan', 'Rental'], ['dividen', '📈', 'Dividen', 'Dividends'], ['hadiah', '🎁', 'Hadiah', 'Gift'], ['lainm', '✨', 'Lain-lain', 'Other'],
+    ['gaji', 'Gaji', 'Salary'], ['jualan', 'Jualan', 'Sales'], ['freelance', 'Freelance', 'Freelance'], ['komisen', 'Komisen', 'Commission'],
+    ['sewaan', 'Sewaan', 'Rental'], ['dividen', 'Dividen', 'Dividends'], ['hadiah', 'Hadiah', 'Gift'], ['lainm', 'Lain-lain', 'Other'],
   ],
 };
-const catName = c => (LANG === 'en' ? c[3] : c[2]);
-const catList = type => CATS[type].map(c => [c[0], c[1], catName(c)]);
-const catOf = id => {
-  const c = [...CATS.expense, ...CATS.income].find(x => x[0] === id) || CATS.expense[11];
-  return [c[0], c[1], catName(c)];
-};
+const ICON_OF = { hadiah: 'beri', lainm: 'lain' };
+const catRow = c => [c[0], ICON[ICON_OF[c[0]] || c[0]], LANG === 'en' ? c[2] : c[1]];
+/* 'keluarga' tinggal untuk rekod lama sahaja; 'modal' untuk ruang bisnes */
+const catList = (type, current) => CATS[type]
+  .filter(c => c[0] === current || (c[0] !== 'keluarga' && (c[0] !== 'modal' || db.space === 'bisnes')))
+  .map(catRow);
+const catOf = id => catRow([...CATS.expense, ...CATS.income].find(x => x[0] === id) || CATS.expense.find(x => x[0] === 'lain'));
 const debtKinds = () => ({ pinjaman: t('Pinjaman'), paylater: t('BNPL / PayLater'), saya: t('Saya hutang orang'), orang: t('Orang hutang saya') });
 
 /* ---------- data ---------- */
@@ -51,8 +82,73 @@ function save() {
   try { localStorage.setItem(KEY, JSON.stringify(db)); }
   catch (e) { toast(t('Gagal simpan. Storan penuh?')); }
 }
-/* Mula semula tetapi kekalkan pilihan bahasa */
-const fresh = () => { const lang = db.lang; db = blank(); if (lang) db.lang = lang; };
+/* Mula semula tetapi kekalkan pilihan bahasa, warna tema dan animasi */
+const fresh = () => {
+  const keep = ['lang', 'theme', 'anim', 'compact'].filter(k => db[k] !== undefined).map(k => [k, db[k]]);
+  db = Object.assign(blank(), Object.fromEntries(keep));
+};
+
+/* ---------- warna tema ---------- */
+const THEMES = [['#0f6b52', 'Hijau'], ['#1d5fd1', 'Biru'], ['#6d3fc4', 'Ungu'], ['#c2306b', 'Merah jambu'], ['#b4530a', 'Oren'], ['#4b5563', 'Kelabu']];
+const DEFAULT_THEME = THEMES[0][0];
+/* [id, nama watak, warna utama, warna kedua]; warna sahaja, tiada gambar atau logo */
+const HEROES = [
+  ['doom', 'Doctor Doom', '#2f7a4c', '#9aa8a0'], ['cap', 'Captain America', '#2456c4', '#c8252f'], ['thor', 'Thor', '#2f86d6', '#e0b23a'],
+  ['loki', 'Loki', '#10915f', '#d4af37'], ['panther', 'Black Panther', '#7445dd', '#2a2140'], ['magneto', 'Magneto', '#b3152f', '#6a2c91'],
+  ['cyclops', 'Cyclops', '#d8262c', '#1d47a8'], ['gambit', 'Gambit', '#c81a7e', '#4b1d6b'], ['yelena', 'Yelena', '#647d35', '#cfc6a0'],
+  ['bucky', 'Winter Soldier', '#5a6b82', '#b0202e'], ['torch', 'Human Torch', '#e2560c', '#f7b500'], ['thing', 'The Thing', '#c0661f', '#2c56a0'],
+];
+const heroTheme = () => HEROES.find(h => 'h:' + h[0] === db.theme);
+const theme = () => heroTheme()?.[2] || (/^#[0-9a-f]{6}$/i.test(db.theme || '') ? db.theme.toLowerCase() : DEFAULT_THEME);
+const darkMode = matchMedia('(prefers-color-scheme: dark)');
+
+const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+const lum = c => {
+  const [r, g, b] = c.map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+const mix = (c, to, k) => c.map((v, i) => Math.round(v + (to[i] - v) * k));
+/* Gelapkan atau cerahkan warna sehingga teks boleh dibaca di atas latar */
+const readable = (c, bg, towards) => {
+  for (let k = 0; k <= 1; k += 0.04) { const m = mix(c, towards, k); if (contrast(m, bg) >= 4.5) return m; }
+  return towards;
+};
+function syncTheme() {
+  const root = document.documentElement, style = root.style, hex = theme(), css = c => `rgb(${c.join(',')})`, h = heroTheme();
+  root.classList.toggle('hero', !!h);
+  style.setProperty('--aura1', h ? h[2] : 'transparent');
+  style.setProperty('--aura2', h ? h[3] : 'transparent');
+  if (hex === DEFAULT_THEME) return ['--accent', '--accent-ink', '--hero1', '--hero2'].forEach(v => style.removeProperty(v));
+  const c = rgb(hex), white = [255, 255, 255], ink = [12, 14, 13];
+  const accent = darkMode.matches ? readable(c, [24, 27, 26], white) : readable(c, [236, 236, 231], [0, 0, 0]);
+  const hero = readable(c, white, [0, 0, 0]);
+  style.setProperty('--accent', css(accent));
+  style.setProperty('--accent-ink', css(contrast(accent, white) >= contrast(accent, ink) ? white : ink));
+  style.setProperty('--hero1', css(hero));
+  style.setProperty('--hero2', css(h ? mix(rgb(h[3]), [0, 0, 0], 0.55) : mix(hero, [0, 0, 0], 0.55)));
+}
+darkMode.addEventListener('change', syncTheme);
+
+/* ---------- animasi ---------- */
+const stillness = matchMedia('(prefers-reduced-motion: reduce)');
+const motion = () => db.anim !== false && !stillness.matches;
+/* Nombor baki mengira naik bila skrin dibuka */
+function countUp() {
+  if (!motion() || db.hide) return;
+  view.querySelectorAll('[data-sen]').forEach(el => {
+    const sen = Number(el.dataset.sen), start = performance.now();
+    const show = v => { if (el.classList.contains('bal')) el.innerHTML = balHTML(v); else el.textContent = fmt(v); };
+    const finish = () => show(sen);
+    const step = now => {
+      const p = Math.min(1, (now - start) / 650);
+      show(Math.round(sen * (1 - (1 - p) ** 3)));
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+    setTimeout(finish, 800);
+  });
+}
 
 /* ---------- bahasa ---------- */
 function syncLang() {
@@ -88,9 +184,16 @@ const sum = (arr, f = x => x.amt) => arr.reduce((total, x) => total + f(x), 0);
 
 /* Akaun lalai (Bank, Tunai, Akaun bisnes) ikut bahasa selagi belum dinamakan semula */
 const DEFAULT_ACC = { 'a-bank': ['Bank', 'Bank'], 'a-tunai': ['Tunai', 'Cash'], 'a-bisnes': ['Akaun bisnes', 'Business account'] };
+/* Ejaan rasmi bank: "rhb" -> "RHB", "maybank" -> "Maybank", "rhb gaji" -> "RHB gaji" */
+const properName = name => {
+  const names = Object.values(BANKS).map(b => b[1]), full = String(name).trim().toLowerCase();
+  const exact = names.find(n => n.toLowerCase() === full);
+  if (exact) return exact;
+  return names.filter(n => /^[A-Z]+$/.test(n)).reduce((out, n) => out.replace(new RegExp(`\\b${n}\\b`, 'gi'), n), String(name));
+};
 const accName = a => {
   const d = a && DEFAULT_ACC[a.id];
-  return d && a.name === d[0] ? d[LANG === 'en' ? 1 : 0] : a?.name;
+  return d && a.name === d[0] ? d[LANG === 'en' ? 1 : 0] : a && properName(a.name);
 };
 
 const accounts = () => db.accounts.filter(a => a.space === db.space);
@@ -120,7 +223,7 @@ function toast(msg) {
 
 /* ---------- views ---------- */
 let tab = 'utama';
-const ui = { q: '', type: 'semua', period: 'bulan', offset: 0 };
+const ui = { q: '', type: 'semua', period: 'bulan', offset: 0, card: 0 };
 
 const spaceSwitch = () => `<div class="seg">
   ${['peribadi', 'bisnes'].map(s => `<button data-act="space" data-v="${s}" class="${db.space === s ? 'on' : ''}">${s === 'peribadi' ? t('Peribadi') : t('Bisnes')}</button>`).join('')}
@@ -132,7 +235,7 @@ const empty = (text, btn = '') => `<div class="empty">${text}${btn}</div>`;
 function entryRow(e) {
   const acc = db.accounts.find(a => a.id === e.acc);
   const to = db.accounts.find(a => a.id === e.toAcc);
-  const c = e.type === 'transfer' ? ['', '🔁', t('Pindahan')] : catOf(e.cat);
+  const c = e.type === 'transfer' ? ['', ICON.pindah, t('Pindahan')] : catOf(e.cat);
   const sub = e.type === 'transfer' ? `${esc(accName(acc))} → ${esc(accName(to))}` : `${c[2]} · ${esc(accName(acc))}`;
   const sign = e.type === 'income' ? '+' : e.type === 'expense' ? '−' : '';
   return `<button class="item" data-act="edit-entry" data-id="${e.id}">
@@ -155,30 +258,190 @@ function insight() {
   return [t('Mula di sini'), t('Tekan + untuk rekod belanja pertama'), ''];
 }
 
+function billRow(b) {
+  const paid = isPaid(b), late = !paid && dueDate(b) < parseDay(ymd());
+  const when = dueDate(b).toLocaleDateString(loc(), { day: 'numeric', month: 'short' });
+  const status = paid ? t('Sudah bayar') : late ? t('Lewat sejak {d}', { d: when }) : t('Perlu bayar {d}', { d: when });
+  const label = paid ? t('Tanda {name} belum dibayar', { name: esc(b.name) }) : t('Tanda {name} sudah dibayar', { name: esc(b.name) });
+  return `<div class="item">
+    <button class="tick ${paid ? 'on' : ''}" data-act="pay" data-id="${b.id}" aria-label="${label}">${paid ? '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>' : ''}</button>
+    <button class="mid" style="text-align:left" data-act="edit-bill" data-id="${b.id}"><b>${esc(b.name)}</b><span class="${late ? 'bad' : ''}">${status}</span></button>
+    <span class="amt num">${money(b.amt)}</span></div>`;
+}
+/* Satu baris dengan bar kemajuan, untuk kad di tab Matlamat */
+const progressRow = (act, id, title, right, pct, note, over) => `<button class="prow" data-act="${act}" data-id="${id}">
+  <span class="top"><b>${title}</b><b class="num">${right}</b></span>
+  <span class="bar"><i class="${over ? 'over' : ''}" style="width:${Math.max(0, Math.min(100, pct || 0))}%"></i></span>
+  <span class="small mute num">${note}</span></button>`;
+
+/* ---------- dek kad akaun ---------- */
+const bankOf = a => (BANKS[a.bank] ? a.bank : Object.values(BANKS).find(b => b[1].toLowerCase() === String(a.name).trim().toLowerCase())?.[0]);
+const accLogo = a => bankLogo(bankOf(a)) || `<span class="logo">${a.id === 'a-tunai' ? '💵' : '🏦'}</span>`;
+const GLOWS = ['var(--hero1, #12775b)', '#2f6bd8', '#c4622d', '#8b4fd0'];
+const cardGlow = (a, i) => {
+  const colour = BANKS[bankOf(a)]?.[2];
+  if (!colour) return GLOWS[i % GLOWS.length];
+  return lum(rgb(colour)) < 0.05 ? '#3b6fe0' : colour;
+};
+const KIND = { Bank: 'Akaun bank', 'Bank digital': 'Akaun bank digital', 'E-wallet': 'Dompet elektronik' };
+const cardKind = a => {
+  const group = BANK_GROUPS.find(g => g[1].some(b => b[0] === bankOf(a)))?.[0];
+  return group ? t(KIND[group]) : t('Akaun');
+};
+/* "RM" dan sen lebih kecil daripada ringgit */
+const balHTML = sen => {
+  const m = fmt(sen).match(/^(-?)RM ([\d,]+)\.(\d\d)$/);
+  return m ? `${m[1]}<small>RM</small> ${m[2]}<em>.${m[3]}</em>` : fmt(sen);
+};
+
+function deckHTML(accs, total) {
+  const cards = accs.map((a, i) => {
+    const mine = db.entries.filter(e => e.acc === a.id);
+    return `<div class="dcard" role="button" data-act="edit-account" data-id="${a.id}" data-glow="${cardGlow(a, i)}" style="--glow:${cardGlow(a, i)}">
+      <div class="cin">
+        <div class="chead">${accLogo(a)}<span><b>${esc(accName(a))}</b><small>${cardKind(a)}</small></span></div>
+        <div class="bline"><span class="bal num" data-sen="${balance(a)}">${db.hide ? money(0) : balHTML(balance(a))}</span>
+          <button class="eye" data-act="hide" aria-label="${db.hide ? t('Tunjuk') : t('Sorok')}"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>${db.hide ? '<path d="M4 20 20 4"/>' : ''}</svg></button></div>
+        <div class="row2 num"><span><small>${t('Masuk bulan ini')}</small>${money(monthTotal('income', ym(), mine))}</span>
+          <span><small>${t('Keluar bulan ini')}</small>${money(monthTotal('expense', ym(), mine))}</span></div>
+      </div></div>`;
+  });
+  cards.push(`<div class="dcard add" role="button" data-act="edit-account" data-glow="#6b7280" style="--glow:#6b7280">
+    <div class="cin">
+      <div><small>${t('Baki keseluruhan')}</small><span class="num sumline">${money(total)}</span></div>
+      <div class="addmid"><i>+</i><b>${t('Tambah akaun')}</b><small>${t('Bank, e-wallet atau tunai')}</small></div>
+    </div></div>`);
+  const dots = cards.map((_, i) => i < accs.length
+    ? `<button data-act="card" data-v="${i}" aria-label="${esc(accName(accs[i]))}"><i></i></button>`
+    : `<button data-act="card" data-v="${i}" class="plusdot" aria-label="${t('Tambah akaun')}"><i>+</i></button>`);
+  return `<div class="deckwrap"><div class="ambient"></div><div class="deck">${cards.join('')}</div><div class="dots">${dots.join('')}</div></div>`;
+}
+
+const ICON_LIST = '<svg viewBox="0 0 24 24"><path d="M9 7h11M9 12h11M9 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01"/></svg>';
+const ICON_CARDS = '<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="3"/><path d="M6 5h12"/></svg>';
+
+function compactHTML(accs, total, bills) {
+  const rows = accs.map((a, i) => {
+    const mine = db.entries.filter(e => e.acc === a.id);
+    const inc = monthTotal('income', ym(), mine), out = monthTotal('expense', ym(), mine);
+    const note = inc || out ? `${inc ? `<span class="good">+${money(inc)}</span>` : ''} ${out ? `<span class="bad">−${money(out)}</span>` : ''}` : t('Tiada aktiviti');
+    return `<button class="item arow ${i === ui.card ? 'on' : ''}" data-act="pick" data-v="${i}" style="--glow:${cardGlow(a, i)}">
+      ${accLogo(a)}<span class="mid"><b>${esc(accName(a))}</b><span>${cardKind(a)}</span></span>
+      <span class="amt num">${money(balance(a))}<small class="mute">${note}</small></span><span class="mute">›</span></button>`;
+  }).join('');
+  return `<div class="funds">
+      <div class="fleft"><div class="small mute">${t('Baki keseluruhan')} <button class="link" data-act="hide">${db.hide ? t('Tunjuk') : t('Sorok')}</button></div>
+        <div class="big num" data-sen="${total}">${money(total)}</div>
+        <div class="mute small num">${t('{v} selepas bil belum bayar', { v: money(total - bills) })}</div></div>
+      <button class="iconbtn" data-act="compact" aria-label="${t('Papar sebagai kad')}" title="${t('Papar sebagai kad')}">${ICON_CARDS}</button>
+    </div>
+    <div class="list alist">${rows}<button class="item" data-act="edit-account"><span class="ico">+</span><span class="mid"><b>${t('Tambah akaun')}</b><span>${t('Bank, e-wallet atau tunai')}</span></span></button></div>`;
+}
+
+function recentHTML() {
+  const a = accounts()[ui.card], all = entries();
+  const list = all.filter(e => !a || e.acc === a.id || e.toAcc === a.id).sort(byNewest).slice(0, 6);
+  return `<h2><span class="rt">${t('Terkini')}${a ? ' · ' + esc(accName(a)) : ''}</span> <button class="link" data-tab="transaksi">${t('Semua')}</button></h2>
+    ${list.length ? `<div class="list">${list.map(entryRow).join('')}</div>`
+      : all.length ? empty(t('Belum ada rekod untuk akaun ini.'))
+      : empty(t('Belum ada rekod.'), `<button class="btn ghost" data-act="demo">${t('Isi data contoh')}</button>`)}`;
+}
+
+/* pos boleh pecahan semasa diheret: 0.4 bermaksud 40% ke kad seterusnya */
+function layoutDeck(pos, snap) {
+  const cards = view.querySelectorAll('.dcard');
+  if (!cards.length) return;
+  cards.forEach((el, i) => {
+    const d = i - pos, back = Math.max(0, Math.min(d, 2)), out = Math.min(0, d);
+    el.classList.toggle('snap', snap);
+    el.style.transform = `translateX(calc(${out * 100}% + ${out * 40 + back * 14}px)) rotate(${Math.max(out, -1) * 4}deg) scale(${1 - back * 0.055})`;
+    el.style.opacity = d > 2 ? Math.max(0, 3 - d) : 1;
+    el.style.zIndex = cards.length - i;
+    el.style.setProperty('--show', Math.max(0, 1 - Math.max(0, d) * 1.25));
+  });
+  const at = Math.max(0, Math.min(cards.length - 1, Math.round(pos)));
+  cards.forEach((el, i) => {
+    el.tabIndex = i === at ? 0 : -1;
+    el.setAttribute('aria-hidden', i !== at);
+    el.querySelectorAll('button').forEach(b => { b.tabIndex = i === at ? 0 : -1; });
+  });
+  view.querySelectorAll('.dots button').forEach((b, i) => b.classList.toggle('on', i === at));
+  view.querySelector('.ambient').style.background = cards[at].dataset.glow;
+}
+
+function goCard(i) {
+  const max = view.querySelectorAll('.dcard').length - 1, next = Math.max(0, Math.min(max, i)), changed = next !== ui.card;
+  ui.card = next;
+  layoutDeck(next, true);
+  const recent = view.querySelector('#recent');
+  if (!changed || !recent) return;
+  recent.innerHTML = recentHTML();
+  if (motion()) recent.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
+}
+
+/* Heret kad dengan jari atau tetikus; skrol menegak kekal berfungsi */
+let drag = null, swallowClick = false;
+view.addEventListener('pointerdown', ev => {
+  swallowClick = false;
+  const deck = ev.target.closest('.deck');
+  if (!deck || ev.button) return;
+  drag = { x: ev.clientX, y: ev.clientY, t: ev.timeStamp, width: deck.querySelector('.dcard').offsetWidth || 300, from: ui.card, moving: false, id: ev.pointerId };
+});
+addEventListener('pointermove', ev => {
+  if (!drag || ev.pointerId !== drag.id) return;
+  const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+  if (!drag.moving) {
+    if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
+    if (Math.abs(dx) < 8) return;
+    drag.moving = true;
+  }
+  const max = view.querySelectorAll('.dcard').length - 1;
+  let pos = drag.from - dx / drag.width;
+  if (pos < 0) pos /= 4;
+  if (pos > max) pos = max + (pos - max) / 4;
+  layoutDeck(Math.max(drag.from - 1, Math.min(drag.from + 1, pos)), false);
+});
+const endDrag = ev => {
+  if (!drag || ev.pointerId !== drag.id) return;
+  const { x, t: t0, from, moving, width } = drag;
+  drag = null;
+  if (!moving) return;
+  swallowClick = true;
+  const dx = ev.clientX - x, fast = Math.abs(dx) / Math.max(1, ev.timeStamp - t0) > 0.45;
+  const go = ev.type !== 'pointercancel' && (Math.abs(dx) > width * 0.25 || (fast && Math.abs(dx) > 30));
+  goCard(go ? from - Math.sign(dx) : from);
+};
+addEventListener('pointerup', endDrag);
+addEventListener('pointercancel', endDrag);
+/* Lepas heret, jangan buka borang; tekan kad di belakang membawanya ke depan */
+addEventListener('click', ev => {
+  if (swallowClick) { swallowClick = false; ev.stopPropagation(); ev.preventDefault(); return; }
+  const card = ev.target.closest('.dcard');
+  if (!card) return;
+  const i = [...card.parentElement.children].indexOf(card);
+  if (i !== ui.card) { ev.stopPropagation(); goCard(i); }
+}, true);
+view.addEventListener('keydown', ev => {
+  if (!ev.target.matches('.dcard')) return;
+  if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') { ev.preventDefault(); goCard(ui.card + (ev.key === 'ArrowRight' ? 1 : -1)); view.querySelectorAll('.dcard')[ui.card].focus(); }
+  if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ev.target.click(); }
+});
+
 const views = {
   utama() {
-    const accs = accounts(), list = entries().slice().sort(byNewest).slice(0, 6);
+    const accs = accounts();
+    ui.card = Math.max(0, Math.min(ui.card || 0, db.compact && accs.length ? accs.length - 1 : accs.length));
     const [k, msg, go] = insight();
     const hi = db.name ? t('Hai, {name}', { name: esc(db.name) }) : 'Poketku';
     const bills = sum(inSpace('bills').filter(b => !isPaid(b)));
     const total = sum(accs, balance);
     return `${header(hi)}
       <button class="banner" ${go ? `data-tab="${go}"` : 'data-act="add-entry"'}><small>${k}</small><b>${msg}</b></button>
-      <div class="total"><span class="mute">${t('Baki keseluruhan')}</span> <b class="num">${money(total)}</b>
+      <div id="accounts">${db.compact && accs.length ? compactHTML(accs, total, bills) : `<div class="total"><span class="mute">${t('Baki keseluruhan')}</span> <b class="num" data-sen="${total}">${money(total)}</b>
         <button class="link" data-act="hide">${db.hide ? t('Tunjuk') : t('Sorok')}</button>
+        <button class="iconbtn small-btn" data-act="compact" aria-label="${t('Kecilkan jadi senarai')}" title="${t('Kecilkan jadi senarai')}">${ICON_LIST}</button>
         <div class="mute small num">${t('{v} selepas bil belum bayar', { v: money(total - bills) })}</div></div>
-      <div class="cards">
-        ${accs.map((a, i) => {
-          const mine = db.entries.filter(e => e.acc === a.id);
-          return `<button class="acc c${i % 4}" data-act="edit-account" data-id="${a.id}">
-            <b>${esc(accName(a))}</b>
-            <span class="bal num">${money(balance(a))}</span>
-            <span class="row2 num"><span><small>${t('Masuk bulan ini')}</small>${money(monthTotal('income', ym(), mine))}</span>
-            <span><small>${t('Keluar bulan ini')}</small>${money(monthTotal('expense', ym(), mine))}</span></span>
-          </button>`;
-        }).join('')}
-        <button class="acc new" data-act="edit-account">${t('+ Akaun')}</button>
-      </div>
+      ${deckHTML(accs, total)}`}</div>
       <div class="shortcuts">
         <button data-act="scan"><svg viewBox="0 0 24 24"><path d="M4 8V5h4M16 5h4v3M20 16v3h-4M8 19H4v-3M7 12h10"/></svg>${t('Imbas')}</button>
         <button data-tab="bil"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>${t('Bil')}</button>
@@ -186,9 +449,7 @@ const views = {
         <button data-act="split"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.500"/><path d="M2.500 20a5.500 5.500 0 0 1 11 0M14 20a4.500 4.500 0 0 1 7.500-3"/></svg>${t('Split bil')}</button>
         <button data-tab="laporan"><svg viewBox="0 0 24 24"><path d="M5 20v-8M12 20V4M19 20v-11"/></svg>${t('Laporan')}</button>
       </div>
-      <h2>${t('Terkini')} <button class="link" data-tab="transaksi">${t('Semua')}</button></h2>
-      ${list.length ? `<div class="list">${list.map(entryRow).join('')}</div>`
-        : empty(t('Belum ada rekod.'), `<button class="btn ghost" data-act="demo">${t('Isi data contoh')}</button>`)}`;
+      <div id="recent">${recentHTML()}</div>`;
   },
 
   transaksi() {
@@ -200,17 +461,40 @@ const views = {
   },
 
   matlamat() {
-    const goals = inSpace('goals');
+    const month = ym(), budgets = db.budgets[db.space], kinds = debtKinds();
+    const spentOn = c => sum(entries().filter(e => e.type === 'expense' && e.cat === c && e.date.startsWith(month)));
+    const bills = inSpace('bills').slice().sort((a, b) => a.day - b.day);
+    const debts = inSpace('debts');
+    const loans = debts.filter(d => d.kind === 'pinjaman' || d.kind === 'paylater');
+    const people = debts.filter(d => d.kind === 'saya' || d.kind === 'orang');
+    const debtRow = d => progressRow('edit-debt', d.id, esc(d.name), money(Math.max(0, d.total - d.paid)), d.paid / d.total * 100,
+      `${kinds[d.kind]} · ${t('dibayar {a} daripada {b}', { a: money(d.paid), b: money(d.total) })}`);
+    const card = (id, title, act, kind, body, lead, hint) => `<section class="gcard" id="${id}">
+      <div class="ghead"><h3>${title}</h3><button class="plus" data-act="${act}" ${kind ? `data-v="${kind}"` : ''} aria-label="${t('Tambah')}: ${title}"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+      ${body || `<p class="mute"><b>${lead}</b> ${hint}</p>`}</section>`;
+    const current = ui.goal || 'g-spend';
     return `${header(t('Matlamat'))}
-      ${goals.map(g => {
-        const p = Math.min(100, Math.round(g.saved / g.target * 100));
-        return `<button class="box" data-act="edit-goal" data-id="${g.id}">
-          <div class="top"><b>${esc(g.name)}</b><b>${p}%</b></div>
-          <div class="bar"><i style="width:${p}%"></i></div>
-          <div class="small mute num">${t('{a} daripada {b} · baki {c}', { a: money(g.saved), b: money(g.target), c: money(Math.max(0, g.target - g.saved)) })}</div>
-        </button>`;
-      }).join('') || empty(t('Contoh: dana kecemasan, deposit rumah, cuti.'))}
-      <button class="btn" data-act="edit-goal">${t('+ Matlamat baru')}</button>`;
+      <p class="mute" style="margin:-8px 2px 12px">${t('Rancang, simpan dan selesaikan hutang')}</p>
+      <div class="seg wide goal-tabs">${[['g-spend', t('Belanja')], ['g-save', t('Simpan')], ['g-owe', t('Hutang')], ['g-people', t('Orang')]]
+        .map(([v, lbl]) => `<button data-act="jump" data-v="${v}" class="${current === v ? 'on' : ''}">${lbl}</button>`).join('')}</div>
+      ${card('g-spend', t('Bajet bulanan'), 'edit-budget', '',
+        Object.keys(budgets).map(c => {
+          const lim = budgets[c], spent = spentOn(c);
+          return progressRow('edit-budget', c, `${catOf(c)[1]} ${catOf(c)[2]}`, money(Math.abs(lim - spent)), spent / lim * 100,
+            `${spent > lim ? t('Lebih {v}', { v: money(spent - lim) }) : t('Baki {v}', { v: money(lim - spent) })} · ${t('{a} daripada {b}', { a: money(spent), b: money(lim) })}`, spent > lim);
+        }).join(''),
+        t('Rancang bulan ini.'), t('Tetapkan had belanja ikut kategori.'))}
+      ${card('g-subs', t('Langganan & bil'), 'edit-bill', '',
+        bills.length ? `<p class="small mute num">${t('{v} sebulan', { v: money(sum(bills)) })}</p><div class="rows">${bills.map(billRow).join('')}</div>` : '',
+        t('Tiada langganan.'), t('Jejak tarikh bayaran dan kos bulanan.'))}
+      ${card('g-save', t('Matlamat simpanan'), 'edit-goal', '',
+        inSpace('goals').map(g => progressRow('edit-goal', g.id, esc(g.name), Math.min(100, Math.round(g.saved / g.target * 100)) + '%', g.saved / g.target * 100,
+          t('{a} daripada {b} · baki {c}', { a: money(g.saved), b: money(g.target), c: money(Math.max(0, g.target - g.saved)) }))).join(''),
+        t('Pilih sesuatu untuk disimpan.'), t('Tetapkan sasaran dan rekod duit yang ditambah.'))}
+      ${card('g-owe', t('Pinjaman & BNPL'), 'edit-debt', 'pinjaman', loans.map(debtRow).join(''),
+        t('Tiada pinjaman atau BNPL.'), t('Jejak Atome, SPayLater, Grab dan pembiayaan bank.'))}
+      ${card('g-people', t('Siapa hutang siapa'), 'edit-debt', 'orang', people.map(debtRow).join(''),
+        t('Tiada hutang direkod.'), t('Catat duit yang dipinjamkan atau dipinjam.'))}`;
   },
 
   lagi() {
@@ -226,6 +510,18 @@ const views = {
         ${row('📊', t('Laporan'), t('Duit pergi ke mana, eksport CSV'), 'data-tab="laporan"')}
         ${row('💳', t('Hutang & pinjaman'), t('Loan, PayLater, siapa hutang siapa'), 'data-tab="hutang"')}
         ${row('🍽️', t('Split bil'), t('Bahagi bil ramai-ramai'), 'data-act="split"')}
+      </div>
+      <h2>${t('Penampilan')}</h2>
+      <div class="box look">
+        <div class="small mute">${t('Warna tema')}</div>
+        <div class="swatches">
+          ${THEMES.map(([hex, name]) => `<button data-act="theme" data-v="${hex}" class="${!heroTheme() && theme() === hex ? 'on' : ''}" style="--sw:${hex}" aria-label="${t(name)}" title="${t(name)}"></button>`).join('')}
+          <label class="custom ${heroTheme() || THEMES.some(x => x[0] === theme()) ? '' : 'on'}" title="${t('Warna sendiri')}"><input type="color" id="theme-custom" value="${theme()}" aria-label="${t('Warna sendiri')}"></label>
+        </div>
+        <div class="small mute pick-title">${t('Tema watak')} · Avengers: Doomsday</div>
+        <div class="heroes">${HEROES.map(([id, name, c1, c2]) => `<button data-act="theme" data-v="h:${id}" class="${db.theme === 'h:' + id ? 'on' : ''}" aria-pressed="${db.theme === 'h:' + id}" style="--c1:${c1};--c2:${c2}"><i></i><span>${name}</span></button>`).join('')}</div>
+        <div class="opt"><span>${t('Animasi')}</span>
+          <div class="seg">${[['1', t('Hidup')], ['0', t('Mati')]].map(([v, lbl]) => `<button data-act="anim" data-v="${v}" class="${(db.anim !== false) === (v === '1') ? 'on' : ''}">${lbl}</button>`).join('')}</div></div>
       </div>
       <h2>${t('Pasang & kongsi')}</h2>
       <div class="list">
@@ -249,16 +545,7 @@ const views = {
     return `${back(t('Bil & langganan'))}
       <div class="box"><div class="small mute">${t('Belum dibayar bulan {m}', { m: monthName(new Date()) })}</div>
         <div class="big num">${money(sum(bills.filter(b => !isPaid(b))))}</div></div>
-      ${bills.length ? `<div class="list">${bills.map(b => {
-        const paid = isPaid(b), late = !paid && dueDate(b) < parseDay(ymd());
-        const when = dueDate(b).toLocaleDateString(loc(), { day: 'numeric', month: 'short' });
-        const status = paid ? t('Sudah bayar') : late ? t('Lewat sejak {d}', { d: when }) : t('Perlu bayar {d}', { d: when });
-        const label = paid ? t('Tanda {name} belum dibayar', { name: esc(b.name) }) : t('Tanda {name} sudah dibayar', { name: esc(b.name) });
-        return `<div class="item">
-          <button class="tick ${paid ? 'on' : ''}" data-act="pay" data-id="${b.id}" aria-label="${label}">${paid ? '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>' : ''}</button>
-          <button class="mid" style="text-align:left" data-act="edit-bill" data-id="${b.id}"><b>${esc(b.name)}</b><span class="${late ? 'bad' : ''}">${status}</span></button>
-          <span class="amt num">${money(b.amt)}</span></div>`;
-      }).join('')}</div>` : empty(t('Tambah sewa, bil elektrik, internet, langganan…'))}
+      ${bills.length ? `<div class="list">${bills.map(billRow).join('')}</div>` : empty(t('Tambah sewa, bil elektrik, internet, langganan…'))}
       <button class="btn" data-act="edit-bill">${t('+ Bil baru')}</button>`;
   },
 
@@ -342,9 +629,14 @@ function range() {
   return [ymd(a), ymd(b), label];
 }
 
-function render() {
+function render(enter = false) {
   syncLang();
+  syncTheme();
+  document.documentElement.classList.toggle('no-anim', db.anim === false);
+  view.classList.toggle('enter', enter);
   view.innerHTML = views[tab]();
+  layoutDeck(ui.card || 0, false);
+  if (enter) countUp();
   const main = ['utama', 'transaksi', 'matlamat'].includes(tab) ? tab : 'lagi';
   document.querySelectorAll('#tabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === main));
 }
@@ -360,30 +652,54 @@ function openSheet(title, body, submit, del, label = t('Simpan')) {
     ${submit ? `<button class="btn">${label}</button>` : ''}
     ${del ? `<button type="button" class="btn danger" data-act="delete">${t('Padam')}</button>` : ''}
   </form>`;
+  clearTimeout(closeSheet.timer);
+  sheet.classList.remove('closing');
   if (!sheet.open) sheet.showModal();
   sheet.scrollTop = 0;
 }
-const closeSheet = () => sheet.close();
+function closeSheet() {
+  if (!sheet.open) return;
+  if (!motion()) return sheet.close();
+  onSubmit = onDelete = null;
+  sheet.classList.add('closing');
+  closeSheet.timer = setTimeout(() => { sheet.classList.remove('closing'); sheet.close(); }, 180);
+}
 const done = msg => { save(); closeSheet(); render(); if (msg) toast(msg); };
 
 const field = (label, name, value = '', attrs = '') => `<label class="f">${label}<input name="${name}" value="${esc(value)}" ${attrs}></label>`;
 const moneyField = (label, name, sen, cls = '') => field(label, name, sen ? (sen / 100).toFixed(2) : '', `inputmode="decimal" placeholder="0.00" autocomplete="off" class="${cls}"`);
 const select = (label, name, opts, value) => `<label class="f">${label}<select name="${name}">${opts.map(([v, lbl]) => `<option value="${v}" ${v === value ? 'selected' : ''}>${esc(lbl)}</option>`).join('')}</select></label>`;
-const chips = (list, value) => `<div class="chips">${list.map(([id, ico, lbl]) => `<label><input type="radio" name="cat" value="${id}" ${id === value ? 'checked' : ''}><span><i>${ico}</i>${lbl}</span></label>`).join('')}</div>`;
+/* Baris "Kategori" yang membuka senarai penuh di dalam borang */
+const catPicker = (list, value) => {
+  const now = list.find(c => c[0] === value);
+  return `<button type="button" class="catfield" data-act="cat-open"><span class="ico">${now[1]}</span><span class="mid"><small>${t('Kategori')}</small><b>${now[2]}</b></span><span class="mute">›</span></button>
+    <div class="catpick"><div class="sheet-head"><b>${t('Kategori')}</b><button type="button" class="xbtn" data-act="cat-close" aria-label="${t('Tutup')}">✕</button></div>
+    <div class="list">${list.map(([id, ico, lbl]) => `<label class="item catrow"><input type="radio" name="cat" value="${id}" data-act="cat-pick" ${id === value ? 'checked' : ''}><span class="ico">${ico}</span><span class="mid"><b>${lbl}</b></span><span class="tick">✓</span></label>`).join('')}</div></div>`;
+};
+function closeCats() {
+  const form = sheet.querySelector('form');
+  form.classList.remove('picking');
+  sheet.scrollTop = closeCats.top || 0;
+  const field = form.querySelector('.catfield');
+  const row = form.querySelector('.catrow input:checked').closest('.catrow');
+  field.querySelector('.ico').innerHTML = row.querySelector('.ico').innerHTML;
+  field.querySelector('b').textContent = row.querySelector('b').textContent;
+  field.focus({ preventScroll: true });
+}
 const accOpts = () => accounts().map(a => [a.id, accName(a)]);
 
 function entryForm(entry, type, draft) {
   const e = entry ? { ...entry } : { type: type || 'expense', amt: 0, note: '', date: ymd(), acc: accounts()[0]?.id, ...draft };
   if (type) e.type = type;
   if (!accounts().length) return accountForm();
-  const cats = CATS[e.type] && catList(e.type);
+  const cats = CATS[e.type] && catList(e.type, e.cat);
   const cat = cats?.some(c => c[0] === e.cat) ? e.cat : cats?.[0][0];
   openSheet(entry ? t('Sunting rekod') : draft ? t('Semak resit') : t('Rekod baru'), `
     ${draft ? draft.preview : entry ? '' : `<button type="button" class="btn ghost scan" data-act="scan">📷 ${t('Imbas resit')}</button>`}
     <div class="seg wide">${[['expense', t('Keluar')], ['income', t('Masuk')], ['transfer', t('Pindah')]]
       .map(([v, lbl]) => `<button type="button" data-act="type" data-v="${v}" class="${e.type === v ? 'on' : ''}">${lbl}</button>`).join('')}</div>
     ${moneyField(t('Jumlah (RM)'), 'amt', e.amt, 'money')}
-    ${cats ? chips(cats, cat) : ''}
+    ${cats ? catPicker(cats, cat) : ''}
     ${select(e.type === 'transfer' ? t('Dari akaun') : t('Akaun'), 'acc', accOpts(), e.acc)}
     ${e.type === 'transfer' ? select(t('Ke akaun'), 'toAcc', accOpts(), e.toAcc || accOpts().find(a => a[0] !== e.acc)?.[0]) : ''}
     ${field(t('Nota'), 'note', e.note, `placeholder="${t('cth. Nasi lemak')}" maxlength="60"`)}
@@ -413,9 +729,23 @@ function upsert(key, rec) {
   done(t('Disimpan'));
 }
 
+const bankPicker = chosen => `<div class="small mute pick-title">${t('Bank / e-wallet')}</div>
+  <div class="banks">
+    <label class="other"><input type="radio" name="bank" value="" ${BANKS[chosen] ? '' : 'checked'}><span><i class="logo">✎</i>${t('Lain-lain')}</span></label>
+    ${BANK_GROUPS.map(([group, list]) => `<h3>${t(group)}</h3>${list.map(([id, name]) =>
+      `<label><input type="radio" name="bank" value="${id}" ${id === chosen ? 'checked' : ''}><span>${bankLogo(id)}${esc(name)}</span></label>`).join('')}`).join('')}
+  </div>`;
+/* Isi nama akaun ikut bank yang dipilih, selagi pengguna belum menaip nama sendiri */
+function fillBankName(id) {
+  const input = sheet.querySelector('[name=name]');
+  const auto = ['', ...Object.values(BANKS).map(b => b[1]), ...Object.values(DEFAULT_ACC).flat()];
+  if (input && auto.includes(input.value.trim())) input.value = BANKS[id]?.[1] || '';
+}
+
 function accountForm(id) {
   const a = db.accounts.find(x => x.id === id);
   openSheet(a ? t('Sunting akaun') : t('Akaun baru'), `
+    ${bankPicker(a && bankOf(a))}
     ${field(t('Nama akaun'), 'name', a ? accName(a) : '', `placeholder="${t('cth. Maybank, TnG')}" maxlength="30"`)}
     ${moneyField(a ? t('Baki semasa (RM)') : t('Baki sekarang (RM)'), 'bal', a ? balance(a) : 0)}
   `, f => {
@@ -424,7 +754,8 @@ function accountForm(id) {
     const open = a ? a.open + want - balance(a) : want;
     /* Nama lalai yang tak diubah kekal supaya terus mengikut bahasa */
     const name = a && f.name.trim() === accName(a) ? a.name : f.name.trim();
-    upsert('accounts', { id: a?.id || uid(), space: a?.space || db.space, name, open });
+    if (!a) ui.card = accounts().length;
+    upsert('accounts', { id: a?.id || uid(), space: a?.space || db.space, name: properName(name), open, bank: BANKS[f.bank] ? f.bank : undefined });
   }, a && (() => {
     if (db.entries.some(e => e.acc === a.id || e.toAcc === a.id)) return toast(t('Akaun ini masih ada rekod'));
     remove('accounts', a.id, t('Padam akaun {name}?', { name: accName(a) }));
@@ -451,7 +782,7 @@ function billForm(id) {
     ${field(t('Nama bil'), 'name', b?.name, `maxlength="40" placeholder="${t('cth. Elektrik')}"`)}
     ${moneyField(t('Jumlah (RM)'), 'amt', b?.amt)}
     ${field(t('Hari bayar setiap bulan (1–31)'), 'day', b?.day || 1, 'type="number" min="1" max="31" inputmode="numeric"')}
-    ${select(t('Kategori'), 'cat', catList('expense').map(c => [c[0], c[2]]), b?.cat || 'bil')}
+    ${select(t('Kategori'), 'cat', catList('expense', b?.cat).map(c => [c[0], c[2]]), b?.cat || 'bil')}
     ${select(t('Bayar dari'), 'acc', accOpts(), b?.acc)}
   `, f => {
     const amt = toSen(f.amt), day = Math.round(Number(f.day));
@@ -487,10 +818,10 @@ function budgetForm(cat) {
   }, cat && (() => { if (confirm(t('Padam bajet ini?'))) { delete b[cat]; done(t('Dipadam')); } }));
 }
 
-function debtForm(id) {
+function debtForm(id, kind) {
   const d = db.debts.find(x => x.id === id);
   openSheet(d ? t('Sunting hutang') : t('Rekod hutang'), `
-    ${select(t('Jenis'), 'kind', Object.entries(debtKinds()), d?.kind || 'pinjaman')}
+    ${select(t('Jenis'), 'kind', Object.entries(debtKinds()), d?.kind || kind || 'pinjaman')}
     ${field(t('Nama'), 'name', d?.name, `maxlength="40" placeholder="${t('cth. Loan kereta / Ali')}"`)}
     ${moneyField(t('Jumlah asal (RM)'), 'total', d?.total)}
     ${moneyField(t('Sudah dibayar (RM)'), 'paid', d?.paid)}
@@ -640,7 +971,11 @@ const actions = {
   'edit-bill': billForm,
   'edit-budget': budgetForm,
   'edit-debt': debtForm,
-  pay: togglePaid,
+  pay: id => {
+    togglePaid(id);
+    const tick = view.querySelector(`.tick.on[data-id="${id}"]`);
+    tick?.classList.add('just');
+  },
   split: splitSheet,
   scan: scanSheet,
   'read-paste': () => {
@@ -654,13 +989,49 @@ const actions = {
   restore,
   close: () => { scanJob++; closeSheet(); },
   delete: () => onDelete?.(),
+  jump: (_, v) => {
+    ui.goal = v;
+    view.querySelectorAll('.goal-tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+    document.getElementById(v)?.scrollIntoView({ behavior: motion() ? 'smooth' : 'auto', block: 'start' });
+  },
   lang: (_, v) => { db.lang = v; save(); render(); },
-  space: (_, v) => { db.space = v; save(); render(); },
+  theme: (_, v) => {
+    db.theme = v; save();
+    const apply = () => { render(); const h = heroTheme(); if (h) toast(t('Tema {v} dipakai', { v: h[1] })); };
+    /* seluruh skrin bertukar warna secara lembut, jika pelayar menyokong */
+    if (motion() && document.startViewTransition) document.startViewTransition(apply); else apply();
+  },
+  anim: (_, v) => { db.anim = v === '1'; save(); render(db.anim); },
+  space: (_, v) => { db.space = v; ui.card = 0; save(); render(); },
+  card: (_, v) => goCard(Number(v)),
+  compact: () => {
+    db.compact = !db.compact; save(); render();
+    if (motion()) view.querySelector('#accounts')?.animate([{ opacity: 0, transform: db.compact ? 'scale(1.04)' : 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  },
+  /* Tekan sekali untuk pilih akaun, tekan lagi untuk sunting */
+  pick: (_, v) => {
+    const i = Number(v);
+    if (i === ui.card) return accountForm(accounts()[i].id);
+    ui.card = i;
+    view.querySelectorAll('.arow').forEach(el => el.classList.toggle('on', Number(el.dataset.v) === i));
+    view.querySelector('#recent').innerHTML = recentHTML();
+  },
   hide: () => { db.hide = !db.hide; save(); render(); },
   filter: (_, v) => { ui.type = v; render(); },
   period: (_, v) => { ui.period = v; ui.offset = 0; render(); },
   step: (_, v) => { ui.offset += Number(v); render(); },
   /* Tukar Keluar/Masuk/Pindah tanpa hilang apa yang sudah ditaip */
+  'cat-open': () => {
+    const form = sheet.querySelector('form');
+    closeCats.top = sheet.scrollTop;
+    form.classList.add('picking');
+    sheet.scrollTop = 0;
+    const on = form.querySelector('.catrow input:checked');
+    on.focus({ preventScroll: true });
+    on.closest('.catrow').scrollIntoView({ block: 'nearest' });
+  },
+  'cat-close': () => closeCats(),
+  'cat-pick': () => closeCats(),
   type: (_, v) => {
     const f = Object.fromEntries(new FormData(sheet.querySelector('form')));
     const old = sheet.entry;
@@ -722,7 +1093,7 @@ document.addEventListener('click', ev => {
   if (!el) return;
   if (el.dataset.tab) {
     tab = el.dataset.tab; ui.offset = 0;
-    render(); window.scrollTo(0, 0);
+    render(true); window.scrollTo(0, 0);
   } else {
     actions[el.dataset.act]?.(el.dataset.id, el.dataset.v);
   }
@@ -733,6 +1104,7 @@ sheet.addEventListener('submit', ev => {
   onSubmit?.(Object.fromEntries(new FormData(ev.target)));
 });
 sheet.addEventListener('change', ev => {
+  if (ev.target.name === 'bank') return fillBankName(ev.target.value);
   if (ev.target.matches('#photo, #photo-cam') && ev.target.files[0]) scanPhoto(ev.target.files[0]);
 });
 sheet.addEventListener('input', () => {
@@ -742,11 +1114,18 @@ sheet.addEventListener('input', () => {
   $('#grand').textContent = grand ? t('Jumlah {grand} ÷ {n}', { grand: fmt(grand), n }) : '';
 });
 view.addEventListener('input', ev => {
+  /* Pemilih warna: tukar terus tanpa lukis semula, supaya pemilih tidak tertutup */
+  if (ev.target.id === 'theme-custom') {
+    db.theme = ev.target.value; save(); syncTheme();
+    view.querySelectorAll('.swatches > *').forEach(el => el.classList.toggle('on', el.matches('.custom')));
+    view.querySelectorAll('.heroes button').forEach(el => el.classList.remove('on'));
+    return;
+  }
   if (ev.target.id !== 'q') return;
   ui.q = ev.target.value;
   $('#results').innerHTML = results();
 });
 
-render();
+render(true);
 navigator.storage?.persist?.();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
