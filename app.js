@@ -247,7 +247,7 @@ const spaceSwitch = () => `<div class="seg">
   ${['peribadi', 'bisnes'].map(s => `<button data-act="space" data-v="${s}" class="${db.space === s ? 'on' : ''}">${s === 'peribadi' ? t('Peribadi') : t('Bisnes')}</button>`).join('')}
 </div>`;
 const header = (title, right = spaceSwitch()) => `<header><h1>${title}</h1>${right}</header>`;
-const back = title => `<header><button class="link" data-tab="lagi" style="padding-left:0">‹ ${t('Lagi')}</button>${spaceSwitch()}</header><h1 style="margin-bottom:14px">${title}</h1>`;
+const back = title => `<header><button class="link" data-tab="lagi">‹ ${t('Lagi')}</button>${spaceSwitch()}</header><h1 style="margin-bottom:14px">${title}</h1>`;
 const empty = (text, btn = '') => `<div class="empty">${text}${btn}</div>`;
 
 function entryRow(e) {
@@ -666,7 +666,7 @@ const views = {
     const status = !now ? '' : now.at
       ? `${gold.failed ? t('Tiada sambungan. Harga terakhir') : t('Dikemas kini')} ${new Date(now.at).toLocaleString(LANG === 'en' ? 'en-MY' : 'ms-MY', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}`
       : t('Harga penutup {d}', { d: goldDate(now.day) });
-    return `<header><button class="link" data-tab="pelaburan" style="padding-left:0">‹ ${t('Pelaburan')}</button><button class="link" data-act="gold-refresh">${gold.busy ? t('Mengemas kini…') : t('Kemas kini')}</button></header>
+    return `<header><button class="link" data-tab="pelaburan">‹ ${t('Pelaburan')}</button><button class="link" data-act="gold-refresh">${gold.busy ? t('Mengemas kini…') : t('Kemas kini')}</button></header>
       <h1 style="margin-bottom:14px">${t('Harga emas')}</h1>
       ${now ? `<div class="box"><div class="small mute">${t('Emas 999.9 · segram')}</div><div class="big num">${rm(now.g)}</div>
         <div class="small mute num">${t('{v} seauns', { v: rm(now.g * OZ) })}</div><div class="small mute">${status}</div></div>` : ''}
@@ -711,7 +711,7 @@ const views = {
     const hi = db.name ? t('Hai, {name}', { name: esc(db.name) }) : 'Poketku';
     const bills = sum(inSpace('bills').filter(b => !isPaid(b)));
     const total = sum(accs, balance);
-    return `${header(hi)}
+    return `<header class="greet"><h1>${hi}</h1>${spaceSwitch()}</header>
       <button class="banner" ${go ? `data-tab="${go}"` : 'data-act="add-entry"'}><small>${k}</small><b>${msg}</b></button>
       <div id="accounts">${db.compact && accs.length ? compactHTML(accs, total, bills) : `<div class="total"><span class="mute">${t('Baki keseluruhan')}</span> <b class="num" data-sen="${total}">${money(total)}</b>
         <button class="link" data-act="hide">${db.hide ? t('Tunjuk') : t('Sorok')}</button>
@@ -906,6 +906,21 @@ function range() {
   return [ymd(a), ymd(b), label];
 }
 
+/* "Hai, nama" sentiasa sebaris: kecilkan sedikit; kalau masih tak muat, butang ruang turun ke bawah */
+function fitGreeting() {
+  const head = view.querySelector('header.greet'); if (!head) return;
+  const h = head.querySelector('h1');
+  head.classList.remove('stack'); h.style.fontSize = '';
+  const base = parseFloat(getComputedStyle(h).fontSize);
+  const shrink = min => {
+    let size = base; h.style.fontSize = '';
+    while (h.scrollWidth > h.clientWidth && size > min) h.style.fontSize = `${--size}px`;
+    return h.scrollWidth <= h.clientWidth;
+  };
+  if (!shrink(base * 0.8)) { head.classList.add('stack'); shrink(16); }
+}
+addEventListener('resize', fitGreeting);
+
 function render(enter = false) {
   syncLang();
   syncTheme();
@@ -913,6 +928,7 @@ function render(enter = false) {
   view.classList.toggle('enter', enter);
   view.innerHTML = views[tab]();
   layoutDeck(ui.card || 0, false);
+  fitGreeting();
   if (enter) countUp();
   const main = ['utama', 'transaksi', 'matlamat'].includes(tab) ? tab : 'lagi';
   document.querySelectorAll('#tabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === main));

@@ -319,3 +319,12 @@ html[data-motif='thing'] body::after { background: url("data:image/svg+xml,%3Csv
 .syanote { margin: 0 4px 10px; }
 .catrow[hidden], .invgroup[hidden] { display: none; }
 .goldsvg .cross[hidden] { display: none; }
+
+/* butang di atas skrin: putih atas pil gelap supaya tidak tenggelam dalam corak tema */
+header .link { color: #fff; background: rgba(0, 0, 0, .55); border-radius: 99px; padding: 8px 14px; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+
+/* sapaan di Utama kekal sebaris */
+header.greet h1 { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+header.greet.stack { flex-direction: column; align-items: stretch; }
+header.greet.stack h1 { flex: none; }
+header.greet.stack .seg { align-self: flex-start; }
