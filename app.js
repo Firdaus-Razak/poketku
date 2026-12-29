@@ -658,7 +658,125 @@ function goldPoint(ev) {
 document.addEventListener('pointerdown', goldPoint);
 document.addEventListener('pointermove', goldPoint);
 
+/* ---------- panduan kewangan ----------
+   Kos sara hidup daripada budget.js (Belanjawanku 2026). Had tahap dan sasaran dana kecemasan ialah panduan umum app ini.
+   Semua kiraan dalam telefon. */
+const GUIDE_ROWS = [ /* [nama, baris BW, kategori Poketku] */
+  ['Makan & runcit', [0], ['makan', 'runcit']], ['Rumah / sewa', [1], ['rumah']], ['Pengangkutan', [2], ['kereta']], ['Bil & utiliti', [3], ['bil']],
+  ['Kesihatan & penjagaan diri', [4, 5], ['sihat']], ['Penjagaan anak & pendidikan', [6], ['belajar']],
+  ['Sosial, hiburan & hadiah', [8], ['hiburan', 'travel', 'beri']], ['Shopping & lain-lain', [7, 9], ['beli', 'lain', 'langgan', 'keluarga']],
+];
+const guideKids = p => (p.status === 'bujang' ? 0 : p.kids);
+function guideColumn(p) {
+  const kids = guideKids(p);
+  if (p.status === 'kahwin') return kids ? Math.min(4, 2 + kids) : p.age >= 60 ? 6 : 2;
+  if (p.status === 'tunggal' && kids) return kids > 1 ? 8 : 7;
+  return p.age >= 60 ? 5 : p.car ? 1 : 0;
+}
+function guideCalc(p) {
+  const [state, city, proxy] = BW_STATES.find(s => s[0] === p.state) || BW_STATES[3];
+  const col = guideColumn(p), v = BW[city].map(row => row[col] * 100);
+  const save = v[10], cost = sum(v, x => x) - save;
+  const income = p.salary + (p.status === 'kahwin' ? p.spouse : 0);
+  const free = income - cost - p.debt, ratio = (cost + p.debt) / income;
+  const level = ratio <= .7 ? 'ya' : ratio <= 1 ? 'semak' : 'tidak';
+  const months = p.months || (p.status === 'kahwin' || guideKids(p) ? 6 : 3);
+  const target = cost * months, left = Math.max(0, target - p.saved);
+  return { state, city, proxy, col, v, save, cost, income, free, ratio, level, months, target, left, eta: free > 0 ? Math.ceil(left / free) : 0 };
+}
+const LEVEL = { ya: 'Selesa', semak: 'Sederhana', tidak: 'Tak cukup' };
+const ageTip = age => age < 30 ? 'Bawah 30: utamakan dana kecemasan dan elak hutang pengguna seperti kad kredit dan PayLater.'
+  : age < 45 ? '30 hingga 44: semak perlindungan takaful atau insurans, dan mula simpan untuk pendidikan anak jika ada.'
+  : age < 60 ? '45 hingga 59: fokus lunaskan hutang dan semak cukup tidak simpanan persaraan di KWSP.'
+  : '60 ke atas: jaga aliran tunai bulanan. Angka warga emas tidak memasukkan simpanan baharu.';
+
+function guideForm() {
+  const p = db.guide || { status: 'bujang', car: true, kids: 0 };
+  const wrap = (key, html) => `<div data-for="${key}">${html}</div>`;
+  openSheet(t('Profil kewangan saya'), `
+    ${field(t('Umur'), 'age', p.age || '', 'type="number" min="16" max="100" inputmode="numeric"')}
+    ${select(t('Status'), 'status', [['bujang', t('Bujang')], ['kahwin', t('Berkahwin')], ['tunggal', t('Ibu/bapa tunggal')]], p.status)}
+    ${wrap('kids', field(t('Bilangan anak yang ditanggung'), 'kids', p.kids || 0, 'type="number" min="0" max="20" inputmode="numeric"'))}
+    ${moneyField(t('Gaji bersih sebulan (RM)'), 'salary', p.salary)}
+    ${wrap('spouse', moneyField(t('Gaji bersih pasangan (RM)'), 'spouse', p.spouse))}
+    ${select(t('Negeri'), 'state', [['', t('Pilih negeri')], ...BW_STATES.map(s => [s[0], s[0]])], p.state || '')}
+    ${wrap('car', select(t('Kenderaan'), 'car', [['1', t('Ada kereta')], ['0', t('Pengangkutan awam')]], p.car ? '1' : '0'))}
+    ${moneyField(t('Ansuran hutang lain sebulan (RM)'), 'debt', p.debt)}
+    <p class="small mute" style="margin:-4px 4px 10px">${t('Contoh: PTPTN, kad kredit, pinjaman peribadi, PayLater. Jangan masukkan sewa rumah atau ansuran kereta.')}</p>
+    ${moneyField(t('Simpanan kecemasan sedia ada (RM)'), 'saved', p.saved)}
+  `, f => {
+    const age = parseInt(f.age, 10), salary = toSen(f.salary), spouse = toSen(f.spouse || 0);
+    if (!(age >= 16 && age <= 100)) return toast(t('Isi umur antara 16 hingga 100'));
+    if (salary + (f.status === 'kahwin' ? spouse : 0) <= 0) return toast(t('Isi gaji bersih'));
+    if (!f.state) return toast(t('Pilih negeri'));
+    db.guide = { age, status: f.status, kids: Math.max(0, parseInt(f.kids, 10) || 0), salary, spouse, state: f.state, car: f.car === '1',
+      debt: Math.max(0, toSen(f.debt || 0)), saved: Math.max(0, toSen(f.saved || 0)), months: db.guide?.months || 0 };
+    done(t('Disimpan'));
+  });
+  guideFields(sheet.querySelector('form'));
+}
+/* tunjuk hanya soalan yang berkaitan */
+function guideFields(form) {
+  const status = form.querySelector('[name=status]').value, age = +form.querySelector('[name=age]').value;
+  const show = { kids: status !== 'bujang', spouse: status === 'kahwin', car: status === 'bujang' && !(age >= 60) };
+  form.querySelectorAll('[data-for]').forEach(el => { el.hidden = !show[el.dataset.for]; });
+}
+document.addEventListener('input', ev => {
+  const form = ev.target.form;
+  if (form?.querySelector('[data-for]')) guideFields(form);
+});
+
+function guidePage() {
+  const p = db.guide;
+  const head = `<header><button class="link" data-tab="lagi">‹ ${t('Lagi')}</button></header><h1 style="margin-bottom:14px">${t('Panduan kewangan')}</h1>`;
+  const foot = `<p class="small mute" style="margin:12px 4px 0">${t('Panduan umum, bukan nasihat kewangan berlesen. Kos sara hidup daripada Belanjawanku 2026 (SWRC, Universiti Malaya).')}</p>`;
+  if (!p) return `${head}${empty(t('Isi umur, status, gaji dan negeri. App kira kos sara hidup, berapa boleh disimpan dan langkah seterusnya.'))}
+    <button class="btn" data-act="guide-edit">${t('Mula isi')}</button>${foot}`;
+
+  const r = guideCalc(p);
+  const month = ym(), spent = cats => sum(db.entries.filter(e => e.space === 'peribadi' && e.type === 'expense' && e.date.startsWith(month) && cats.includes(e.cat)));
+  const rows = [...GUIDE_ROWS.map(([name, idx, cats]) => [name, sum(idx, i => r.v[i]), spent(cats)]), ['Ansuran lain', p.debt, spent(['hutang'])]].filter(x => x[1] || x[2]);
+  const actual = sum(rows, x => x[2]);
+  const status = { bujang: t('Bujang'), kahwin: t('Berkahwin'), tunggal: t('Ibu/bapa tunggal') }[p.status];
+  const line = (label, value, cls = '') => `<div class="gline"><span>${label}</span><b class="num ${cls}">${value}</b></div>`;
+  const step = (n, title, body) => `<div class="box gstep"><i>${n}</i><div><b>${title}</b>${body}</div></div>`;
+  const big = [...rows].sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => `${t(x[0])} ${money(x[1])}`).join(', ');
+  const starter = 100000;
+  const emergency = `<div class="seg gseg">${[3, 6].map(m => `<button data-act="guide-months" data-v="${m}" class="${r.months === m ? 'on' : ''}">${t('{n} bulan', { n: m })}</button>`).join('')}</div>
+    <p>${t('Sasaran {a}. Ada sekarang {b}.', { a: `<b class="num">${money(r.target)}</b>`, b: money(p.saved) })}</p>
+    <div class="bar"><i style="width:${Math.min(100, r.target ? p.saved / r.target * 100 : 0)}%"></i></div>
+    <p class="small mute">${!r.left ? t('Sasaran dah cukup. Teruskan simpan untuk matlamat lain.')
+      : r.eta ? t('Lebih kurang {n} bulan lagi kalau simpan {v} sebulan.', { n: r.eta, v: money(r.free) })
+      : t('Belum boleh dikira sebab tiada baki bulanan.')}${p.saved < starter ? ' ' + t('Sasaran pertama: {v}.', { v: money(starter) }) : ''}</p>`;
+
+  return `${head}
+    <div class="box">
+      <div class="gtop"><span class="small mute">${t('{n} tahun', { n: p.age })} · ${status}${guideKids(p) ? ' · ' + t('{n} anak', { n: guideKids(p) }) : ''} · ${r.state}</span><button class="link" data-act="guide-edit">${t('Ubah')}</button></div>
+      <div class="small mute">${r.free > 0 ? t('Boleh disimpan sebulan') : t('Kurang sebulan')}</div>
+      <div class="big num ${r.free > 0 ? '' : 'bad'}">${money(Math.abs(r.free))}</div>
+      <em class="sya ${r.level}">${t(LEVEL[r.level])} · ${t('kos {n}% daripada gaji', { n: Math.round(r.ratio * 100) })}</em>
+      <div class="glines">${line(t('Gaji bersih'), money(r.income))}${line(t('Kos sara hidup ({city})', { city: BW_CITY[r.city] }), money(r.cost))}${p.debt ? line(t('Ansuran lain'), money(p.debt)) : ''}</div>
+    </div>
+    <h2>${t('3 langkah awak')}</h2>
+    ${r.free > 0
+      ? step(1, t('Simpan dulu'), `<p>${t('Setiap kali gaji masuk, asingkan {v} sebelum belanja.', { v: `<b class="num">${money(r.free)}</b>` })}</p>${r.save ? `<p class="small mute">${t('Panduan minimum: {v} sebulan.', { v: money(r.save) })}</p>` : ''}`)
+      : step(1, t('Rapatkan jurang dulu'), `<p>${t('Kurangkan belanja atau tambah pendapatan sekurang-kurangnya {v} sebulan.', { v: `<b class="num">${money(Math.max(0, -r.free))}</b>` })}</p><p class="small mute">${t('Semak tiga yang terbesar: {v}.', { v: big })}</p>${p.debt ? `<p class="small mute">${t('Kalau ansuran membebankan, AKPK beri kaunseling kewangan percuma.')}</p>` : ''}`)}
+    ${step(2, t('Dana kecemasan'), emergency)}
+    ${step(3, t('Semak setiap bulan'), `<p>${t('Rekod belanja dalam Poketku, lepas tu banding dengan bajet di bawah.')}</p>`)}
+    <h2>${t('Bajet panduan vs belanja bulan ini')}</h2>
+    <div class="box">${rows.map(([name, guide, used]) => `<div class="share"><div class="top"><b class="small">${t(name)}</b><span class="small num ${used > guide ? 'bad' : 'mute'}">${money(used)} / ${money(guide)}</span></div><div class="bar"><i class="${used > guide ? 'over' : ''}" style="width:${guide ? Math.min(100, used / guide * 100) : used ? 100 : 0}%"></i></div></div>`).join('')}
+      <div class="gline gsum"><span>${t('Jumlah')}</span><b class="num">${money(actual)} / ${money(r.cost + p.debt)}</b></div></div>
+    <div class="box small">${t(ageTip(p.age))}</div>
+    ${p.debt && r.free > 0 && p.debt / r.income > .4 ? `<div class="box small bad">${t('Ansuran lain melebihi 40% gaji. Elak hutang baharu; AKPK beri kaunseling percuma.')}</div>` : ''}
+    ${guideKids(p) > 2 ? `<p class="small mute" style="margin:6px 4px 0">${t('Data hanya sehingga 2 anak, jadi kos sebenar awak mungkin lebih tinggi.')}</p>` : ''}
+    ${r.proxy ? `<p class="small mute" style="margin:6px 4px 0">${t('{state} tiada dalam kajian, jadi angka {city} digunakan.', { state: r.state, city: BW_CITY[r.city] })}</p>` : ''}
+    ${foot}
+    <p class="small mute" style="margin:6px 4px 0">${t('Angka untuk kawasan bandar; luar bandar mungkin lebih murah. Bujang dikira sewa bilik.')}</p>`;
+}
+
 const views = {
+  panduan: guidePage,
+
   emas() {
     setTimeout(goldSync);
     const now = goldNow(), pts = goldSeries();
@@ -725,6 +843,7 @@ const views = {
         <button data-act="split"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.500"/><path d="M2.500 20a5.500 5.500 0 0 1 11 0M14 20a4.500 4.500 0 0 1 7.500-3"/></svg>${t('Split bil')}</button>
         <button data-tab="laporan"><svg viewBox="0 0 24 24"><path d="M5 20v-8M12 20V4M19 20v-11"/></svg>${t('Laporan')}</button>
         <button data-tab="pelaburan"><svg viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-8M15 7h6v6"/></svg>${t('Pelaburan')}</button>
+        <button class="wide" data-tab="panduan"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.500 8.500l-2 5-5 2 2-5z"/></svg>${t('Panduan kewangan')}</button>
       </div>
       <div id="recent">${recentHTML()}</div>`;
   },
@@ -785,6 +904,7 @@ const views = {
         ${row('🧾', t('Bil & langganan'), t('Senarai bayar bulan ini'), 'data-tab="bil"')}
         ${row('🎯', t('Bajet bulanan'), t('Had belanja ikut kategori'), 'data-tab="bajet"')}
         ${row('📊', t('Laporan'), t('Duit pergi ke mana, eksport CSV'), 'data-tab="laporan"')}
+        ${row('🧭', t('Panduan kewangan'), t('Kira ikut gaji, status dan negeri'), 'data-tab="panduan"')}
         ${row('📈', t('Pelaburan'), t('ASB, Tabung Haji, saham, emas dan lain-lain'), 'data-tab="pelaburan"')}
         ${row('💳', t('Hutang & pinjaman'), t('Loan, PayLater, siapa hutang siapa'), 'data-tab="hutang"')}
         ${row('🍽️', t('Split bil'), t('Bahagi bil ramai-ramai'), 'data-act="split"')}
@@ -1265,6 +1385,8 @@ const actions = {
   'edit-budget': budgetForm,
   'edit-debt': debtForm,
   'edit-invest': investForm,
+  'guide-edit': () => guideForm(),
+  'guide-months': (_, v) => { db.guide.months = +v; save(); render(); },
   'gold-range': (_, v) => { gold.range = v; render(); goldSync(); },
   'gold-refresh': () => goldSync(true),
   'sya-filter': (_, v = '') => {
