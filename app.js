@@ -91,13 +91,28 @@ const fresh = () => {
 /* ---------- warna tema ---------- */
 const THEMES = [['#0f6b52', 'Hijau'], ['#1d5fd1', 'Biru'], ['#6d3fc4', 'Ungu'], ['#c2306b', 'Merah jambu'], ['#b4530a', 'Oren'], ['#4b5563', 'Kelabu']];
 const DEFAULT_THEME = THEMES[0][0];
-/* [id, nama watak, warna utama, warna kedua]; warna sahaja, tiada gambar atau logo */
-const HEROES = [
+/* [id, nama, warna utama, warna kedua, hiasan]; watak guna warna sahaja, tiada gambar atau logo */
+const MARVEL = [
+  ['ironman', 'Iron Man', '#c4161c', '#f2b61f'],
   ['doom', 'Doctor Doom', '#2f7a4c', '#9aa8a0'], ['cap', 'Captain America', '#2456c4', '#c8252f'], ['thor', 'Thor', '#2f86d6', '#e0b23a'],
   ['loki', 'Loki', '#10915f', '#d4af37'], ['panther', 'Black Panther', '#7445dd', '#2a2140'], ['magneto', 'Magneto', '#b3152f', '#6a2c91'],
   ['cyclops', 'Cyclops', '#d8262c', '#1d47a8'], ['gambit', 'Gambit', '#c81a7e', '#4b1d6b'], ['yelena', 'Yelena', '#647d35', '#cfc6a0'],
   ['bucky', 'Winter Soldier', '#5a6b82', '#b0202e'], ['torch', 'Human Torch', '#e2560c', '#f7b500'], ['thing', 'The Thing', '#c0661f', '#2c56a0'],
 ];
+/* nama tema perayaan diterjemah; 'hiasan' melukis corak di bahagian atas skrin */
+const SEASONS = [
+  ['islam', 'Islamik', '#0f6b5a', '#c9a44c', 'islam'],
+  ['newyear', 'Tahun Baru', '#4338ca', '#f0b429', 'newyear'],
+  ['raya', 'Aidilfitri', '#1f8a4c', '#e8b923', 'raya'],
+];
+const FOLDERS = [['marvel', 'Marvel', MARVEL], ['perayaan', 'Perayaan & Islamik', SEASONS]];
+const HEROES = [...MARVEL, ...SEASONS];
+const SEASON_ICON = {
+  islam: '<path d="M12 3l2.600 2.800h3.600v3.600L21 12l-2.800 2.600v3.600h-3.600L12 21l-2.600-2.800H5.800v-3.600L3 12l2.800-2.600V5.800h3.600z"/>',
+  newyear: '<path d="M12 3v5M12 16v5M3 12h5M16 12h5M5.600 5.600l3.500 3.500M14.900 14.900l3.500 3.500M18.400 5.600l-3.500 3.500M9.100 14.900l-3.500 3.500"/>',
+  raya: '<path d="M12 3v3M12 6l6 6-6 6-6-6zM9 9l6 6M15 9l-6 6M10 18l-1.500 3.500M14 18l1.500 3.500"/>',
+};
+const themeName = h => (h[4] ? t(h[1]) : h[1]);
 const heroTheme = () => HEROES.find(h => 'h:' + h[0] === db.theme);
 const theme = () => heroTheme()?.[2] || (/^#[0-9a-f]{6}$/i.test(db.theme || '') ? db.theme.toLowerCase() : DEFAULT_THEME);
 const darkMode = matchMedia('(prefers-color-scheme: dark)');
@@ -117,6 +132,7 @@ const readable = (c, bg, towards) => {
 function syncTheme() {
   const root = document.documentElement, style = root.style, hex = theme(), css = c => `rgb(${c.join(',')})`, h = heroTheme();
   root.classList.toggle('hero', !!h);
+  root.dataset.motif = h?.[0] || '';
   style.setProperty('--aura1', h ? h[2] : 'transparent');
   style.setProperty('--aura2', h ? h[3] : 'transparent');
   if (hex === DEFAULT_THEME) return ['--accent', '--accent-ink', '--hero1', '--hero2'].forEach(v => style.removeProperty(v));
@@ -223,7 +239,7 @@ function toast(msg) {
 
 /* ---------- views ---------- */
 let tab = 'utama';
-const ui = { q: '', type: 'semua', period: 'bulan', offset: 0, card: 0 };
+const ui = { q: '', type: 'semua', period: 'bulan', offset: 0, card: 0, folder: '' };
 
 const spaceSwitch = () => `<div class="seg">
   ${['peribadi', 'bisnes'].map(s => `<button data-act="space" data-v="${s}" class="${db.space === s ? 'on' : ''}">${s === 'peribadi' ? t('Peribadi') : t('Bisnes')}</button>`).join('')}
@@ -427,6 +443,21 @@ view.addEventListener('keydown', ev => {
   if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ev.target.click(); }
 });
 
+/* Tema dikumpulkan dalam folder yang dibuka dan ditutup */
+function themeFolders() {
+  return FOLDERS.map(([key, title, list]) => {
+    const open = ui.folder === key, active = list.find(h => 'h:' + h[0] === db.theme);
+    return `<div class="folder ${open ? 'open' : ''}">
+      <button class="fhead" data-act="folder" data-v="${key}" aria-expanded="${open}">
+        <span class="fico">${list.slice(0, 4).map(h => `<i style="--c1:${h[2]};--c2:${h[3]}"></i>`).join('')}</span>
+        <span class="mid"><b>${key === 'marvel' ? title : t(title)}</b><small>${t('{n} tema', { n: list.length })}${active ? `<em> · ✓ ${themeName(active)}</em>` : ''}</small></span>
+        <span class="chev">›</span>
+      </button>
+      ${open ? `<div class="heroes">${list.map(h => `<button data-act="theme" data-v="h:${h[0]}" class="${db.theme === 'h:' + h[0] ? 'on' : ''}" aria-pressed="${db.theme === 'h:' + h[0]}" style="--c1:${h[2]};--c2:${h[3]}"><i>${h[4] ? `<svg viewBox="0 0 24 24" aria-hidden="true">${SEASON_ICON[h[4]]}</svg>` : ''}</i><span>${themeName(h)}</span></button>`).join('')}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
 const views = {
   utama() {
     const accs = accounts();
@@ -518,8 +549,7 @@ const views = {
           ${THEMES.map(([hex, name]) => `<button data-act="theme" data-v="${hex}" class="${!heroTheme() && theme() === hex ? 'on' : ''}" style="--sw:${hex}" aria-label="${t(name)}" title="${t(name)}"></button>`).join('')}
           <label class="custom ${heroTheme() || THEMES.some(x => x[0] === theme()) ? '' : 'on'}" title="${t('Warna sendiri')}"><input type="color" id="theme-custom" value="${theme()}" aria-label="${t('Warna sendiri')}"></label>
         </div>
-        <div class="small mute pick-title">${t('Tema watak')} · Avengers: Doomsday</div>
-        <div class="heroes">${HEROES.map(([id, name, c1, c2]) => `<button data-act="theme" data-v="h:${id}" class="${db.theme === 'h:' + id ? 'on' : ''}" aria-pressed="${db.theme === 'h:' + id}" style="--c1:${c1};--c2:${c2}"><i></i><span>${name}</span></button>`).join('')}</div>
+        ${themeFolders()}
         <div class="opt"><span>${t('Animasi')}</span>
           <div class="seg">${[['1', t('Hidup')], ['0', t('Mati')]].map(([v, lbl]) => `<button data-act="anim" data-v="${v}" class="${(db.anim !== false) === (v === '1') ? 'on' : ''}">${lbl}</button>`).join('')}</div></div>
       </div>
@@ -995,9 +1025,10 @@ const actions = {
     document.getElementById(v)?.scrollIntoView({ behavior: motion() ? 'smooth' : 'auto', block: 'start' });
   },
   lang: (_, v) => { db.lang = v; save(); render(); },
+  folder: (_, v) => { ui.folder = ui.folder === v ? '' : v; render(); },
   theme: (_, v) => {
     db.theme = v; save();
-    const apply = () => { render(); const h = heroTheme(); if (h) toast(t('Tema {v} dipakai', { v: h[1] })); };
+    const apply = () => { render(); const h = heroTheme(); if (h) toast(t('Tema {v} dipakai', { v: themeName(h) })); };
     /* seluruh skrin bertukar warna secara lembut, jika pelayar menyokong */
     if (motion() && document.startViewTransition) document.startViewTransition(apply); else apply();
   },
@@ -1119,6 +1150,7 @@ view.addEventListener('input', ev => {
     db.theme = ev.target.value; save(); syncTheme();
     view.querySelectorAll('.swatches > *').forEach(el => el.classList.toggle('on', el.matches('.custom')));
     view.querySelectorAll('.heroes button').forEach(el => el.classList.remove('on'));
+    view.querySelectorAll('.fhead em').forEach(el => el.remove());
     return;
   }
   if (ev.target.id !== 'q') return;
